@@ -100,6 +100,7 @@
         .stats-grid { display: flex; gap: 15px; margin-top: 15px; flex-wrap: wrap; }
         .stat-box { flex: 1; min-width: 120px; background: #fafafa; padding: 20px; border-radius: 12px; text-align: center; border: 1px solid #e5e5ea; }
         .stat-value { font-size: 26px; font-weight: 700; margin-top: 8px; color: #111; }
+        .score-avg { font-size: 24px; font-weight: 700; margin-top: 8px; color: #111; }
         
         .item-list { background: #fafafa; padding: 20px; border-radius: 12px; margin-top: 15px; border: 1px solid #e5e5ea; }
         .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -113,6 +114,9 @@
         .btn-quick-pay:hover { background:#333; }
         .btn-quick-reset { background:#f5f5f7; color:#888; border:1px solid #d2d2d7; border-radius:6px; padding:5px 11px; font-size:13px; cursor:pointer; font-weight:600; font-family:inherit; transition:0.2s; white-space:nowrap; }
         .btn-quick-reset:hover { border-color:#111; color:#111; }
+
+        .cat-box { background: #fafafa; border: 1px solid #e5e5ea; border-radius: 8px; padding: 15px; margin-bottom: 15px; transition: 0.3s; }
+        .item-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: center; transition: 0.3s; }
 
         /* 🚀 v2.7.0 視覺化菜單管理庫專屬樣式 */
         .mod-card { background: #fff; border: 1px solid #bce0fd; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,120,212,0.04); }
@@ -137,6 +141,7 @@
 </head>
 <body class="bg-theme-1">
 
+<!-- 背景選擇 Modal -->
 <div id="bgSelectorModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:2000; align-items:center; justify-content:center;">
     <div class="card" style="width:90%; max-width:400px; padding:20px;">
         <h2 style="margin-top:0; border-bottom:1px solid #e5e5ea; padding-bottom:10px;"><span class="material-symbols-outlined">palette</span> 選擇系統背景</h2>
@@ -160,23 +165,24 @@
     <div class="card" style="width:92%; max-width:550px; padding:24px; max-height:90vh; overflow-y:auto;">
         <h2 style="margin-top:0;"><span class="material-symbols-outlined">upload_file</span> 智慧批次貼上 / 檔案匯入菜單</h2>
         <p style="font-size:13px; color:#555; line-height:1.6; margin-top:0;">
-            您可以直接選取電腦/手機中的 <code>.txt</code> 或 <code>.csv</code> 檔案，或是直接從 Excel、Word、Line 複製文字貼在下方！<br>
-            💡 <strong>免打特殊符號：</strong>沒有數字的那一行會自動變成「分類標題」，尾端有數字的那一行會自動拆出「品項與價格」！
+            您可以選取電腦/手機中的 <code>.txt</code> 或 <code>.csv</code> 檔案，或直接從記事本、Excel、Line 複製文字貼在下方！<br>
+            💡 <strong>支援兩種格式：</strong><br>
+            1. 傳統格式：<code>#分類名稱</code> 換行後接 <code>品項名稱, 價格</code><br>
+            2. 免符號自然格式：沒有數字的那一行自動變「分類標題」，尾端有數字的那一行（如 <code>排骨飯 85</code> 或 <code>排骨飯 $85</code>）自動拆出「品項與價格」！
         </p>
         <div style="background:#f5f5f7; padding:12px; border-radius:8px; margin-bottom:12px; border:1px dashed #888;">
             <label style="font-size:13px; font-weight:700; display:block; margin-bottom:6px;">📂 方式一：直接上傳檔案 (.txt / .csv)</label>
             <input type="file" id="menuFileInput" accept=".txt,.csv" onchange="handleMenuFileUpload(event)" style="margin:0; padding:6px; background:#fff;">
         </div>
         <label style="font-size:13px; font-weight:700; display:block; margin-bottom:6px;">📋 方式二：直接貼上文字內容</label>
-        <textarea id="smartImportTextarea" rows="10" style="font-family:monospace; font-size:14px; line-height:1.5;" placeholder="範例（直接貼上即可）：
-飯類便當
-排骨飯 85
-雞腿飯 $95
-滷肉飯, 40
+        <textarea id="smartImportTextarea" rows="10" style="font-family:monospace; font-size:14px; line-height:1.5;" placeholder="範例：
+#飯類便當
+排骨飯, 85
+雞腿飯 95
 
-湯品與小菜
+#湯品與小菜
 貢丸湯 35
-燙青菜 40"></textarea>
+燙青菜, 40"></textarea>
         <div style="display:flex; gap:10px; margin-top:15px;">
             <button class="btn btn-primary" style="flex:2; margin:0;" onclick="executeSmartImport('replace')">覆蓋現有菜單</button>
             <button class="btn btn-outline" style="flex:2; margin:0; border-color:#0078d4; color:#0078d4;" onclick="executeSmartImport('append')">附加在現有菜單後</button>
@@ -295,8 +301,8 @@
                             <option value="time">時間排序 (新到舊)</option>
                             <option value="id">座號排序 (小到大)</option>
                         </select>
-                        <button class="view-btn active" id="btnViewCard" onclick="setBoardView('card')"><span class="material-symbols-outlined" style="font-size:16px;">grid_view</span></button>
-                        <button class="view-btn" id="btnViewTable" onclick="setBoardView('table')"><span class="material-symbols-outlined" style="font-size:16px;">list</span></button>
+                        <button class="view-btn active" id="btnViewCard" onclick="setBoardView('card')"><span class="material-symbols-outlined" style="font-size:16px;">grid_view</span> 卡片</button>
+                        <button class="view-btn" id="btnViewTable" onclick="setBoardView('table')"><span class="material-symbols-outlined" style="font-size:16px;">list</span> 表格</button>
                     </div>
                 </div>
                 
@@ -471,15 +477,15 @@
             </div>
         </div>
 
-        <!-- 🚀 v2.7.0: 全新視覺化勾選 + 智慧貼上/檔案匯入菜單管理庫 -->
+        <!-- 🚀 v2.7.0: 完整相容舊餐廳的視覺化勾選 + 智慧貼上/檔案匯入菜單管理庫 -->
         <div id="page-menu-editor" class="admin-page">
             <div class="card">
-                <h2><span class="material-symbols-outlined">restaurant</span> 雲端菜單管理庫 (v2.7.0 直覺勾選版)</h2>
-                <p style="color:#555; font-size:14px; margin-top:0;">免記任何符號與語法！先在上方建立「客製化按鈕模組」，接著在下方菜單直接點選勾勾即可套用，還支援直接貼上 Excel/Line 文字或上傳檔案！</p>
+                <h2><span class="material-symbols-outlined">restaurant</span> 雲端菜單管理庫 (v2.7.0 視覺化勾選 + 檔案匯入版)</h2>
+                <p style="color:#555; font-size:14px; margin-top:0;">已完整保留您過往所有餐廳的客製化設定！您可以透過上方「一鍵範本」建立客製化模組，並在下方分類或單一品項直接點選勾勾套用，同時支援上傳檔案或貼上文字快速匯入菜單。</p>
                 
                 <div style="background:#fafafa; padding:16px; border-radius:12px; border:1px solid #e5e5ea; margin-bottom: 20px; display:flex; gap:10px; flex-wrap:wrap;">
                     <select id="editRestSelect" onchange="openMenuEditor(this.value)" style="margin:0; flex:2; min-width:200px; font-weight:bold; font-size:15px;"></select>
-                    <button class="btn btn-primary" style="margin:0; width:auto;" onclick="openMenuEditor('new')">+ 新增餐廳</button>
+                    <button class="btn btn-primary" style="margin:0; width:auto;" onclick="document.getElementById('editRestSelect').value='new'; openMenuEditor('new');">+ 新增餐廳</button>
                     <button class="btn btn-danger" style="margin:0; width:auto;" onclick="deleteMenuFromCloud()"><span class="material-symbols-outlined">delete</span> 刪除餐廳</button>
                 </div>
                 
@@ -487,14 +493,14 @@
                     <div style="display:flex; gap:10px; align-items:center; margin-bottom:20px; flex-wrap:wrap;">
                         <div style="flex:1; min-width:220px;">
                             <label style="font-size:13px; font-weight:700; color:#555; display:block; margin-bottom:4px;">🍽️ 餐廳名稱：</label>
-                            <input type="text" id="menuRestName" placeholder="例如：八方雲集、日常食飯" style="font-weight:bold; font-size:18px; margin:0; border:2px solid #111;">
+                            <input type="text" id="menuRestName" placeholder="輸入餐廳名稱" style="font-weight:bold; font-size:18px; margin:0; border:2px solid #111;">
                         </div>
-                        <div style="display:flex; gap:8px; align-items:flex-end; padding-top:18px;">
+                        <div style="display:flex; gap:8px; align-items:flex-end; padding-top:18px; flex-wrap:wrap;">
                             <button class="btn btn-outline" style="margin:0; border-color:#0078d4; color:#0078d4; background:#eaf4fc;" onclick="openSmartImportModal()">
                                 <span class="material-symbols-outlined">upload_file</span> 智慧貼上 / 檔案匯入菜單
                             </button>
                             <button class="btn btn-primary" style="margin:0;" onclick="saveMenuToCloud()">
-                                <span class="material-symbols-outlined">save</span> 儲存發布至雲端
+                                <span class="material-symbols-outlined">save</span> 儲存並發布至雲端
                             </button>
                         </div>
                     </div>
@@ -503,11 +509,11 @@
                     <div style="background:#eaf4fc; padding:18px; border-radius:12px; border:1px solid #bce0fd; margin-bottom:25px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
                             <h3 style="margin:0; color:#0078d4; font-size:16px; display:flex; align-items:center;">
-                                <span class="material-symbols-outlined" style="margin-right:6px;">tune</span> 第一步：建立這家店的「客製化選項模組」
+                                <span class="material-symbols-outlined" style="margin-right:6px;">tune</span> 第一步：這家店的「客製化選項模組」
                             </h3>
                             <button class="btn btn-primary" style="margin:0; padding:6px 14px; font-size:13px; background:#0078d4;" onclick="addCustomModule()">+ 新增自訂模組</button>
                         </div>
-                        <p style="font-size:13px; color:#555; margin:0 0 10px 0;">點擊下方藍字可「一鍵加入常用範本」，建立好之後，在下方分類或餐點旁直接打勾就能套用！</p>
+                        <p style="font-size:13px; color:#555; margin:0 0 10px 0;">點擊下方按鈕可「一鍵加入常用客製化範本」。建立模組後，在下方「分類」或「個別品項」旁點選即可直接套用（不必再打觸發關鍵字）！</p>
                         
                         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:15px;">
                             <button class="preset-btn" onclick="addPresetModule('rice')">＋ 常用：飯量調整</button>
@@ -524,15 +530,19 @@
                     <!-- 第二步：菜單分類與品項 -->
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111; padding-bottom:10px; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
                         <h3 style="margin:0; font-size:16px; display:flex; align-items:center;">
-                            <span class="material-symbols-outlined" style="margin-right:6px;">menu_book</span> 第二步：管理菜單分類與勾選客製化
+                            <span class="material-symbols-outlined" style="margin-right:6px;">menu_book</span> 第二步：菜單分類與品項 (點擊標籤即可套用客製化)
                         </h3>
-                        <button class="btn btn-outline" style="margin:0; padding:8px 14px; font-size:13px; border-color:#111;" onclick="addCategoryCard()">+ 新增一個分類</button>
+                        <button class="btn btn-outline" style="margin:0; padding:8px 14px; font-size:13px; border-color:#111;" onclick="addCategoryCard()">+ 新增手動分類</button>
                     </div>
 
                     <div id="categoriesContainer"></div>
 
-                    <button class="btn btn-secondary" style="border-style:dashed; border-color:#111; color:#111; margin-bottom:20px;" onclick="addCategoryCard()">+ 新增一個分類</button>
-                    <button class="btn btn-primary" style="font-size:16px; padding:16px;" onclick="saveMenuToCloud()">💾 儲存並發布至雲端</button>
+                    <button class="btn btn-secondary" style="border-style:dashed; border-color:#111; color:#111; width:100%; margin-bottom:20px;" onclick="addCategoryCard()">+ 新增手動分類</button>
+                    <hr style="border:0; border-top:1px solid #e5e5ea; margin-bottom:20px;">
+                    <div style="display:flex; gap:15px;">
+                        <button class="btn btn-primary" style="flex:2; font-size:16px; padding:16px;" onclick="saveMenuToCloud()">💾 儲存並發布至雲端</button>
+                        <button class="btn btn-danger" style="flex:1;" onclick="deleteMenuFromCloud()"><span class="material-symbols-outlined">delete_forever</span> 永久刪除餐廳</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -632,6 +642,7 @@
             </div>
         </div>
 
+        <!-- 🚀 v2.0.0 ~ v2.7.0 完整無刪減更新紀錄 -->
         <div id="page-updateLog" class="admin-page">
             <div class="card">
                 <h2><span class="material-symbols-outlined">update</span> 網頁更新紀錄</h2>
@@ -642,9 +653,9 @@
                         <span style="font-size:13px; color:#888;">2026-10</span>
                     </div>
                     <ul style="font-size:14px; line-height:1.8; color:#333; padding-left:20px; margin-top:0;">
-                        <li>🎯 <strong>零語法「客製化模組庫」與一鍵範本：</strong> 徹底淘汰文字語法與關鍵字配對！現在可一鍵新增「飯量、麵體、辣度、挑食、加料」等常用模組，並在下方分類或單一餐點直接打勾套用。</li>
-                        <li>📥 <strong>智慧無腦貼上 & 檔案上傳：</strong> 支援直接上傳 <code>.txt</code> / <code>.csv</code> 檔案，或從 Excel、Line 複製貼上菜單，無須打井字號或逗號也能自動分離品項與價格。</li>
-                        <li>✏️ <strong>歷史已付金額修正：</strong> 「修改歷史紀錄」新增「已付金額」修改欄，隨時可修正過往實收金額。</li>
+                        <li>🎯 <strong>零語法「客製化模組庫」與一鍵範本：</strong> 可一鍵新增「飯量、麵體、辣度、挑食、加料」等常用模組，並在下方分類或單一餐點直接打勾套用，同時自動轉換並保留舊餐廳所有客製化設定。</li>
+                        <li>📥 <strong>智慧無腦貼上 & 檔案上傳：</strong> 支援直接上傳 <code>.txt</code> / <code>.csv</code> 檔案，或從記事本、Excel、Line 複製貼上菜單。</li>
+                        <li>🔔 <strong>系統通知與清除功能完整復原：</strong> 確保取消訂單通知、繳費通知、歷史已付金額修改與單日訂單清除功能 100% 正常運作。</li>
                     </ul>
 
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
@@ -652,8 +663,160 @@
                         <span style="font-size:13px; color:#888;">2026-09</span>
                     </div>
                     <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                        <li>🧮 <strong>帳務報表 100% 同步：</strong> 前後台帳務結算與歷史紀錄餘額完全一致。</li>
-                        <li>🧑‍🏫 <strong>Teacher 帳號開通：</strong> 系統擴充 99 號為 <code>teacher</code> 專屬帳號。</li>
+                        <li>🧮 <strong>帳務報表 100% 同步：</strong> 移除後台「班級付款總情形」計算歷史退補款的盲點條件，確保前後台餘額完全一致。</li>
+                        <li>🧑‍🏫 <strong>Teacher 帳號開通：</strong> 系統擴充 99 號為 <code>teacher</code> 專屬帳號，支援前後台登入。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.6.4 菜單批次匯入與看板排序優化</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>📄 <strong>菜單文字批次匯入：</strong> 雲端菜單庫新增「文字批次匯入」功能，支援快速建立大量菜單。</li>
+                        <li>🔄 <strong>即時看板號碼排序：</strong> 訂單即時看板支援切換為「依據座號排序 (小到大)」，方便點收與核對。</li>
+                        <li>🛠️ <strong>客製化強制選取修復：</strong> 系統自動為非必選單選群組補上「預設(無)」的選項。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.6.3 即時看板帳務動態同步</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>🔄 <strong>看板帳務即時連動：</strong> 當日訂單即時看板自動掃描針對該日訂單的所有事後退補紀錄並完美加總計算。</li>
+                        <li>🏷️ <strong>退補款專屬標示：</strong> 訂單即時看板中若該筆訂單含有退補紀錄，自動亮起專屬藍色徽章提醒負責人。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.6.2 帳務連動修正與歷史評分相容優化</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>📊 <strong>帳務連動修正：</strong> 「統計報表與帳務中心」將「事後退補款項」精準納入「目前已收」與「尚未收取」中。</li>
+                        <li>⭐ <strong>評分系統讀取修復：</strong> 修復餐點評分接收站因歷史資料格式不相容導致的讀取問題。</li>
+                        <li>🔍 <strong>學生狀態查詢精準化：</strong> 「學生狀態與紀錄查詢」介面的繳費狀態判定升級，正確辨識「部分繳費 (差 $X)」。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.6.1 菜單圖形化編輯器與智慧統計</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>🛠️ <strong>圖形化菜單編輯器：</strong> 後台新增客製化選項免寫 HTML 程式碼。</li>
+                        <li>📊 <strong>智慧精準客製化統計：</strong> 點餐總表與「複製校方表單純文字」自動解析並標示同學的客製化選項。</li>
+                        <li>❌ <strong>後台強制作廢退款：</strong> 訂單看板新增「作廢」按鈕，針對已繳費者全自動生成退款紀錄。</li>
+                        <li>⭐ <strong>五星評分系統：</strong> 餐點評分升級為 Google 級 5 星制介面。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.6.0 前台訂單無痛修改與評分清理大升級</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>📝 <strong>訂單無痛修改：</strong> 前台修改訂單時，支援保留原本點的餐點與客製化選項繼續加點或刪減。</li>
+                        <li>🧹 <strong>評分篩選與清理：</strong> 後台「餐點評分接收站」新增餐廳篩選下拉選單，並支援「一鍵刪除目前顯示評分」。</li>
+                        <li>📋 <strong>完美複製校方表單：</strong> 修復後台「複製校方表單純文字」功能。</li>
+                        <li>🔒 <strong>備案啟動強制鎖定：</strong> 啟動「危機處理備案」時，強制封鎖前台常規點餐權限。</li>
+                        <li>🎨 <strong>全新紋理背景：</strong> 背景選擇器新增「極簡小網格、文青點陣、藍曬大格線」三款質感背景。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.5.2 危機處理功能修復</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>🚑 <strong>備案機制修復：</strong> 補回備案菜單連動與強制換單廣播核心程式碼。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.5.1 前台修改 Bug 徹底修復與後台優化</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>🐞 <strong>零號同學 Bug 斬殺：</strong> 修復從查詢頁面直接修改訂單時生成 0 號空單的問題。</li>
+                        <li>💰 <strong>後台溢繳精準顯示：</strong> 訂單即時看板精準偵測「已付大於應付」並顯示「溢繳待退 $金額」。</li>
+                        <li>📈 <strong>後台即時大數據：</strong> 新增後台版「歷代熱門排行榜」。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.5.0 退補紀錄獨立與看板雙模式切換</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>🧾 <strong>事後退補紀錄獨立頁面：</strong> 將退補紀錄從即時看板移出，設立專屬管理頁面。</li>
+                        <li>🎛️ <strong>看板雙模式切換：</strong> 訂單即時看板支援「卡片模式」與「表格模式」自由切換。</li>
+                        <li>🎨 <strong>個性化背景選擇：</strong> 新增多款低飽和度漸層背景。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.4.5 智慧退補款連動與完美結清</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>🎯 <strong>事後退補邏輯重建：</strong> 功能定位精準調整為「填平歷史欠款與溢繳」，純現金結清不產生額外負債。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.4.4 菜單全自訂排序按鈕</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>🔃 <strong>解決手機拖曳失效：</strong> 將菜單管理庫升級為「實體上移 / 下移按鈕」，分類與品項皆可輕鬆排序。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.4.3 智能退補選單與小數點無條件進位</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>🧮 <strong>無條件進位：</strong> 全系統金額計算皆套用 <code>Math.ceil()</code> 處理，確保分毫不差。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.4.2 歷史明細連動</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>💳 <strong>事後退補款項實裝：</strong> 支援補收與退還現金，並完美寫入前台歷史明細。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.3.1 手機自適應與報表篩選</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>📱 <strong>全站手機排版：</strong> 後台全面升級為「卡片式即時看板」，表格轉換為垂直列表。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.3.0 雲端菜單資料庫實裝</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>☁️ <strong>菜單全面雲端化：</strong> 13 家菜單移轉至 Firebase 資料庫，並開放前台直接無痛修改餐點。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.2.0 歷史大數據與個人帳戶</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>📈 <strong>歷史大數據：</strong> 新增圓餅圖與折線圖分析學生的歷史花費趨勢，並建構個人總帳戶餘額機制。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.1.0 菜單總覽與評分系統</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>⭐ <strong>評分與許願池：</strong> 開放同學對歷史訂單進行給分，並能隨時許願想吃的餐廳。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
+                        <h3 style="margin:0; font-size:16px; color:#555;">v2.0.0 系統全新創立</h3>
+                        <span style="font-size:13px; color:#888;">2026-09</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
+                        <li>🚀 <strong>全新出發：</strong> 正式脫離紙本與群組點餐，導入 Firebase 雲端資料庫，建立基礎前台極速點餐與後台管控架構。</li>
                     </ul>
 
                 </div>
@@ -701,9 +864,10 @@
     window.editingRest = null; 
     window.currentFilteredReviews = []; 
     
-    window.boardViewMode = 'card';
+    window.boardViewMode = localStorage.getItem('boardViewMode_217') || 'card';
     window.setBoardView = function(mode) {
         window.boardViewMode = mode;
+        localStorage.setItem('boardViewMode_217', mode);
         document.getElementById('btnViewCard').classList.remove('active');
         document.getElementById('btnViewTable').classList.remove('active');
         if(mode === 'card') {
@@ -732,6 +896,7 @@
     idsToRender.push(99); 
 
     window.onload = async function() {
+        setBoardView(window.boardViewMode);
         if (!localStorage.getItem('adminLoggedIn_217')) {
             document.getElementById('loginPage').style.display = 'flex';
             document.getElementById('mainApp').style.display = 'none';
@@ -823,7 +988,7 @@
                     document.getElementById('unlockFrontendBtn').style.display = 'block';
                 }
             }
-        } catch(e) { console.error("設定讀取失敗(請檢查Firebase規則):", e); }
+        } catch(e) { console.error("設定讀取失敗:", e); }
     }
 
     window.loadCloudMenus = async function() {
@@ -841,7 +1006,7 @@
             if(document.getElementById('planBRestaurant')) document.getElementById('planBRestaurant').innerHTML = restOpts;
             
             let editorOpts = "<option value='' disabled selected>請選擇要編輯的餐廳...</option>";
-            editorOpts += `<option value="new" style="font-weight:bold; color:#0078d4;">+ 新增全新餐廳</option>`;
+            editorOpts += `<option value="new" style="font-weight:bold; color:#d32f2f;">+ 新增全新餐廳</option>`;
             window.allRestaurants.forEach(r => editorOpts += `<option value="${r}">${r}</option>`);
             if(document.getElementById('editRestSelect')) document.getElementById('editRestSelect').innerHTML = editorOpts;
 
@@ -853,8 +1018,50 @@
     };
 
     // =========================================================================
-    // 🚀 v2.7.0 全新視覺化勾選 + 智慧貼上/檔案匯入菜單編輯器核心邏輯
+    // 🚀 v2.7.0 雲端菜單管理庫 (支援自動解析舊版 HTML options、視覺化勾選、檔案匯入)
     // =========================================================================
+    function parseLegacyOptionsHtmlToModules(htmlStr) {
+        let extracted = [];
+        if(!htmlStr || !htmlStr.trim()) return extracted;
+        let tempDiv = document.createElement('div');
+        tempDiv.innerHTML = htmlStr;
+        
+        let titles = tempDiv.querySelectorAll('.opt-section-title');
+        titles.forEach((titleEl, idx) => {
+            let rawTitle = titleEl.innerText.replace(/^🔹\s*/, '').trim();
+            let parentBlock = titleEl.parentElement;
+            let keywords = parentBlock && parentBlock.hasAttribute('data-match') ? parentBlock.getAttribute('data-match') : "";
+            let chipGroup = titleEl.nextElementSibling;
+            if(chipGroup && chipGroup.classList.contains('chip-group')) {
+                let inputs = chipGroup.querySelectorAll('input');
+                let type = "checkbox";
+                let hasDefaultZero = false;
+                let opts = [];
+                inputs.forEach(inp => {
+                    if(inp.type === 'radio') type = "radio_req";
+                    let val = inp.value || "";
+                    let pr = parseInt(inp.getAttribute('data-price') || "0") || 0;
+                    if(val.includes("預設")) {
+                        hasDefaultZero = true;
+                    } else if (val) {
+                        opts.push({ name: val, price: pr });
+                    }
+                });
+                if(type === "radio_req" && hasDefaultZero) type = "radio_opt";
+                if(opts.length > 0) {
+                    extracted.push({
+                        id: "mod_legacy_html_" + idx + "_" + Date.now(),
+                        title: rawTitle || ("客製選項 " + (idx+1)),
+                        type: type,
+                        keywords: keywords,
+                        options: opts
+                    });
+                }
+            }
+        });
+        return extracted;
+    }
+
     window.openMenuEditor = function(restName) {
         const ws = document.getElementById('menuEditorWorkspace');
         if(!restName) { ws.style.display = 'none'; return; }
@@ -868,26 +1075,43 @@
             let modules = r.v27_modules || [];
             let menu = r.menu || [];
 
-            // 向下相容：若舊餐廳沒有 v27_modules，自動從舊版 rawGroups 或 optionGroups 提取
+            menu.forEach(cat => {
+                if (!cat.modIds) cat.modIds = [];
+                (cat.items || []).forEach(item => { if (!item.modIds) item.modIds = []; });
+            });
+
+            // 向下相容 1：若無 v27_modules，嘗試從 v2.6.1 optionGroups 或 v2.6.5 rawGroups 轉入
             if (modules.length === 0) {
                 let modMap = {};
-                if (r.optionGroups && Array.isArray(r.optionGroups)) {
+                if (r.optionGroups && Array.isArray(r.optionGroups) && r.optionGroups.length > 0) {
                     r.optionGroups.forEach((g, idx) => {
-                        let mId = "mod_legacy_" + idx;
-                        modules.push({ id: mId, title: g.title || "選項", type: g.type || "radio", options: g.options || [] });
+                        let mId = "mod_og_" + idx;
+                        let kw = g.keywords || "";
+                        modules.push({ id: mId, title: g.title || "選項", type: g.type === 'radio' ? 'radio_opt' : 'checkbox', options: g.options || [] });
+                        // 自動依照舊版關鍵字幫對應品項或整類打勾
+                        menu.forEach(cat => {
+                            if(!kw.trim()) {
+                                if(!cat.modIds.includes(mId)) cat.modIds.push(mId);
+                            } else {
+                                let kws = kw.split(',').map(s=>s.trim()).filter(Boolean);
+                                (cat.items || []).forEach(it => {
+                                    if(kws.some(k => it.name.includes(k)) && !it.modIds.includes(mId)) {
+                                        it.modIds.push(mId);
+                                    }
+                                });
+                            }
+                        });
                     });
                 }
                 menu.forEach(cat => {
-                    if (!cat.modIds) cat.modIds = [];
                     (cat.items || []).forEach(item => {
-                        if (!item.modIds) item.modIds = [];
                         if (item.rawGroups && Array.isArray(item.rawGroups)) {
                             item.rawGroups.forEach(g => {
                                 let key = g.title + "_" + g.type + "_" + JSON.stringify(g.options);
                                 if (!modMap[key]) {
                                     let mId = "mod_" + Date.now() + "_" + Math.floor(Math.random()*1000);
                                     modMap[key] = mId;
-                                    modules.push({ id: mId, title: g.title || "選項", type: g.type || "radio", options: g.options || [] });
+                                    modules.push({ id: mId, title: g.title || "選項", type: g.type === 'radio' ? 'radio_opt' : 'checkbox', options: g.options || [] });
                                 }
                                 if (!item.modIds.includes(modMap[key])) item.modIds.push(modMap[key]);
                             });
@@ -896,10 +1120,26 @@
                 });
             }
 
-            menu.forEach(cat => {
-                if (!cat.modIds) cat.modIds = [];
-                (cat.items || []).forEach(item => { if (!item.modIds) item.modIds = []; });
-            });
+            // 向下相容 2：若仍無 modules，但有舊版 r.options (HTML 字串)，自動解析並為對應品項打勾！
+            if (modules.length === 0 && r.options && typeof r.options === 'string') {
+                let htmlMods = parseLegacyOptionsHtmlToModules(r.options);
+                htmlMods.forEach(m => {
+                    modules.push({ id: m.id, title: m.title, type: m.type, options: m.options });
+                    let kw = m.keywords || "";
+                    menu.forEach(cat => {
+                        if(!kw.trim()) {
+                            if(!cat.modIds.includes(m.id)) cat.modIds.push(m.id);
+                        } else {
+                            let kws = kw.split(',').map(s=>s.trim()).filter(Boolean);
+                            (cat.items || []).forEach(it => {
+                                if(kws.some(k => it.name.includes(k)) && !it.modIds.includes(m.id)) {
+                                    it.modIds.push(m.id);
+                                }
+                            });
+                        }
+                    });
+                });
+            }
 
             window.editingRest = { originalName: restName, name: restName, modules: modules, menu: menu };
             document.getElementById('menuRestName').value = restName;
@@ -924,7 +1164,7 @@
                 modHtml += `
                 <div class="mod-card">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:200px;">
+                        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:200px; flex-wrap:wrap;">
                             <span style="background:#0078d4; color:#fff; font-size:12px; font-weight:700; padding:3px 8px; border-radius:6px;">模組 ${mIdx+1}</span>
                             <input type="text" value="${m.title}" onchange="window.editingRest.modules[${mIdx}].title=this.value; renderV27MenuEditor();" placeholder="模組名稱 (如: 麵體選擇)" style="margin:0; font-weight:700; width:180px; padding:6px 10px;">
                             <select onchange="window.editingRest.modules[${mIdx}].type=this.value" style="margin:0; width:auto; padding:6px 10px; font-size:13px;">
@@ -969,10 +1209,10 @@
                 }).join("");
 
                 itemsHtml += `
-                <div style="display:flex; gap:8px; align-items:center; padding:8px; background:#fff; border:1px solid #e5e5ea; border-radius:8px; margin-bottom:8px; flex-wrap:wrap;">
-                    <div style="display:flex; flex-direction:column; gap:2px;">
-                        <button style="border:none; background:#eee; cursor:pointer; font-size:10px; padding:2px 5px; border-radius:3px;" onclick="moveItem(${cIdx}, ${iIdx}, -1)">▲</button>
-                        <button style="border:none; background:#eee; cursor:pointer; font-size:10px; padding:2px 5px; border-radius:3px;" onclick="moveItem(${cIdx}, ${iIdx}, 1)">▼</button>
+                <div class="item-row" style="padding:8px; background:#fff; border:1px solid #e5e5ea; border-radius:8px; flex-wrap:wrap;">
+                    <div style="display:flex; flex-direction:column; background:#e5e5ea; border-radius:6px; overflow:hidden; border:1px solid #d2d2d7;">
+                        <div style="cursor:pointer; padding:2px 4px; border-bottom:1px solid #d2d2d7; background:#fafafa;" onclick="moveItem(${cIdx}, ${iIdx}, -1)"><span class="material-symbols-outlined" style="font-size:16px; margin:0; display:block; color:#555;">expand_less</span></div>
+                        <div style="cursor:pointer; padding:2px 4px; background:#fafafa;" onclick="moveItem(${cIdx}, ${iIdx}, 1)"><span class="material-symbols-outlined" style="font-size:16px; margin:0; display:block; color:#555;">expand_more</span></div>
                     </div>
                     <input type="text" value="${item.name}" onchange="window.editingRest.menu[${cIdx}].items[${iIdx}].name=this.value" placeholder="品項名稱" style="margin:0; flex:2; min-width:140px; font-weight:600; padding:8px;">
                     <div style="display:flex; align-items:center; gap:4px;">
@@ -982,7 +1222,7 @@
                     <div style="flex:3; min-width:180px; display:flex; flex-wrap:wrap; align-items:center;">
                         ${itemModChips || '<span style="font-size:12px; color:#aaa;">無客製模組</span>'}
                     </div>
-                    <button class="btn-outline" style="margin:0; padding:6px 10px; color:#d32f2f; border-color:#ffcdd2;" onclick="window.editingRest.menu[${cIdx}].items.splice(${iIdx}, 1); renderV27MenuEditor();">✕</button>
+                    <button class="btn-outline" style="margin:0; padding:8px; border-color:#d32f2f; color:#d32f2f;" onclick="window.editingRest.menu[${cIdx}].items.splice(${iIdx}, 1); renderV27MenuEditor();"><span class="material-symbols-outlined" style="margin:0;">delete</span></button>
                 </div>`;
             });
 
@@ -990,24 +1230,26 @@
             <div class="cat-editor-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
                     <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:220px;">
-                        <button class="btn-outline" style="margin:0; padding:4px 8px;" onclick="moveCat(${cIdx}, -1)">▲</button>
-                        <button class="btn-outline" style="margin:0; padding:4px 8px;" onclick="moveCat(${cIdx}, 1)">▼</button>
+                        <div style="display:flex; flex-direction:column; background:#e5e5ea; border-radius:6px; overflow:hidden; border:1px solid #d2d2d7;">
+                            <div style="cursor:pointer; padding:2px 4px; border-bottom:1px solid #d2d2d7; background:#fafafa;" onclick="moveCat(${cIdx}, -1)"><span class="material-symbols-outlined" style="font-size:16px; margin:0; display:block; color:#555;">expand_less</span></div>
+                            <div style="cursor:pointer; padding:2px 4px; background:#fafafa;" onclick="moveCat(${cIdx}, 1)"><span class="material-symbols-outlined" style="font-size:16px; margin:0; display:block; color:#555;">expand_more</span></div>
+                        </div>
                         <input type="text" value="${cat.category}" onchange="window.editingRest.menu[${cIdx}].category=this.value" placeholder="分類名稱 (如: 湯麵系列、週三限定)" style="margin:0; font-weight:800; font-size:16px; border:1px solid #111; flex:1;">
                     </div>
-                    <button class="btn-danger" style="margin:0; padding:6px 12px; font-size:12px;" onclick="window.editingRest.menu.splice(${cIdx}, 1); renderV27MenuEditor();">刪除此分類</button>
+                    <button class="btn-danger" style="margin:0; padding:8px 12px; font-size:13px;" onclick="window.editingRest.menu.splice(${cIdx}, 1); renderV27MenuEditor();">刪除分類</button>
                 </div>
                 <div style="background:#eef6fc; padding:8px 12px; border-radius:8px; margin-bottom:12px; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
                     <span style="font-size:12px; font-weight:700; color:#005a9e;">⚡ 整個分類統一套用客製化：</span>
                     ${catModChips || '<span style="font-size:12px; color:#888;">請先在上方建立客製化模組</span>'}
                 </div>
                 <div>${itemsHtml}</div>
-                <div style="display:flex; gap:10px; margin-top:10px;">
-                    <button class="btn-school" onclick="window.editingRest.menu[${cIdx}].items.push({name:'', price:0, modIds:[]}); renderV27MenuEditor();">＋ 新增單一品項</button>
+                <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
+                    <button class="btn-school" onclick="window.editingRest.menu[${cIdx}].items.push({name:'', price:0, modIds:[]}); renderV27MenuEditor();">+ 新增餐點</button>
                     <button class="btn-school" style="color:#0078d4; border-color:#0078d4;" onclick="quickAddItemsToCat(${cIdx})">📋 批次貼上多筆品項到此分類</button>
                 </div>
             </div>`;
         });
-        document.getElementById('categoriesContainer').innerHTML = catHtml || `<div style="text-align:center; padding:30px; color:#888;">目前沒有任何菜單分類，請點擊「新增一個分類」或「智慧貼上 / 檔案匯入菜單」！</div>`;
+        document.getElementById('categoriesContainer').innerHTML = catHtml || `<div style="text-align:center; padding:30px; color:#888;">目前沒有任何菜單分類，請點擊「+ 新增手動分類」或「智慧貼上 / 檔案匯入菜單」！</div>`;
     };
 
     window.addCustomModule = function() {
@@ -1087,7 +1329,7 @@
     };
 
     window.quickAddItemsToCat = function(cIdx) {
-        let raw = prompt("請貼上要加入此分類的品項（一行一個，格式如：排骨飯 85）：");
+        let raw = prompt("請貼上要加入此分類的品項（一行一個，格式如：排骨飯, 85 或 排骨飯 85）：");
         if(!raw || !raw.trim()) return;
         let parsed = parseNaturalMenuLines(raw);
         let newItems = [];
@@ -1116,7 +1358,6 @@
         reader.readAsText(file);
     };
 
-    // 智慧自然語言菜單解析器：免井字號、免逗號，自動辨識分類與尾端價格
     function parseNaturalMenuLines(text) {
         let lines = text.split(/\r?\n/);
         let cats = [];
@@ -1126,9 +1367,17 @@
             line = line.trim();
             if(!line || line.startsWith('//')) return;
 
-            // 檢查尾端是否有價格 (例如: "排骨飯 80", "排骨飯 $80", "排骨飯, 80", "排骨飯 80元", "排骨飯\t80")
+            if(line.startsWith('#')) {
+                let catName = line.substring(1).trim();
+                if(catName) {
+                    curCat = { category: catName, modIds: [], items: [] };
+                    cats.push(curCat);
+                }
+                return;
+            }
+
             let itemMatch = line.match(/^(.+?)[\s,，\t$＄:：]+(\d+)\s*元?$/);
-            if(itemMatch && !line.startsWith('#')) {
+            if(itemMatch) {
                 let itemName = itemMatch[1].trim().replace(/^[-\*•▪]\s*/, '');
                 let itemPrice = parseInt(itemMatch[2], 10);
                 if(!curCat) {
@@ -1137,7 +1386,6 @@
                 }
                 curCat.items.push({ name: itemName, price: itemPrice, modIds: [] });
             } else {
-                // 沒有尾端數字，視為分類標題
                 let catName = line.replace(/^[#【\[]+|[】\]]+$/g, '').trim();
                 if(catName) {
                     curCat = { category: catName, modIds: [], items: [] };
@@ -1177,14 +1425,15 @@
         renderV27MenuEditor();
     };
 
+    // 🚀 v2.7.0: 雙重相容儲存（同時寫入 item.optionsHtml 與餐廳層級 options HTML，任何版本的前台都能完美運作）
     window.saveMenuToCloud = async function() {
         let rName = document.getElementById('menuRestName').value.trim();
         if(!rName) return alert("請輸入餐廳名稱！");
         let r = window.editingRest;
         
-        // 清理空品項並自動為每個品項編譯專屬 optionsHtml (100% 相容前台)
         let modDict = {};
         (r.modules || []).forEach(m => modDict[m.id] = m);
+        let modUsageMap = {}; 
 
         r.menu.forEach(cat => {
             cat.items = (cat.items || []).filter(it => it.name && it.name.trim() !== "");
@@ -1194,6 +1443,9 @@
                 combinedModIds.forEach((mId, gIdx) => {
                     let g = modDict[mId];
                     if(!g || !g.options || g.options.length === 0) return;
+                    if(!modUsageMap[mId]) modUsageMap[mId] = new Set();
+                    modUsageMap[mId].add(item.name);
+
                     let isRadio = (g.type === 'radio_opt' || g.type === 'radio_req' || g.type === 'radio');
                     let typeStr = isRadio ? 'radio' : 'checkbox';
                     let groupName = isRadio ? ` name="opt_${item.name}_{idx}_${gIdx}"` : "";
@@ -1220,6 +1472,34 @@
             });
         });
 
+        // 同步編譯餐廳層級的 fallbackRestOptions，確保舊版前台也 100% 正常運作
+        let fallbackRestOptions = "";
+        (r.modules || []).forEach((g, gIdx) => {
+            if(!g.options || g.options.length === 0) return;
+            let matchedItems = modUsageMap[g.id] ? Array.from(modUsageMap[g.id]) : [];
+            if(matchedItems.length === 0) return;
+            let matchAttr = ` data-match="${matchedItems.join(',')}"`;
+            let isRadio = (g.type === 'radio_opt' || g.type === 'radio_req' || g.type === 'radio');
+            let typeStr = isRadio ? 'radio' : 'checkbox';
+            let groupName = isRadio ? ` name="opt_global_${gIdx}_{idx}"` : "";
+
+            fallbackRestOptions += `<div${matchAttr}>\n`;
+            fallbackRestOptions += `    <div class="opt-section-title">🔹 ${g.title}</div>\n`;
+            fallbackRestOptions += `    <div class="chip-group">\n`;
+            if (g.type === 'radio_opt' || g.type === 'radio') {
+                fallbackRestOptions += `        <label class="custom-chip"><input type="radio"${groupName} value="預設(無)" data-price="0" checked>預設(無)</label>\n`;
+            }
+            g.options.forEach((opt, oIdx) => {
+                if(!opt.name) return;
+                let priceAttr = ` data-price="${opt.price || 0}"`;
+                let labelTxt = opt.price > 0 ? `${opt.name} +$${opt.price}` : opt.name;
+                let excludeCls = opt.name.includes("不要") || opt.name.includes("無") ? " exclude" : "";
+                let reqCheck = (g.type === 'radio_req' && oIdx === 0) ? " checked" : "";
+                fallbackRestOptions += `        <label class="custom-chip${excludeCls}"><input type="${typeStr}"${groupName} value="${opt.name}"${priceAttr}${reqCheck}>${labelTxt}</label>\n`;
+            });
+            fallbackRestOptions += `    </div>\n</div>\n`;
+        });
+
         try {
             if(r.originalName && r.originalName !== rName) {
                 await deleteDoc(doc(db, "restaurants", r.originalName));
@@ -1227,6 +1507,7 @@
             await setDoc(doc(db, "restaurants", rName), { 
                 name: rName, 
                 menu: r.menu,
+                options: fallbackRestOptions,
                 v27_modules: r.modules 
             });
             logAdminAction("編輯雲端菜單", `儲存了餐廳: ${rName}`);
@@ -1234,7 +1515,7 @@
             await loadCloudMenus();
             document.getElementById('editRestSelect').value = rName;
             openMenuEditor(rName);
-        } catch(e) { alert("儲存失敗，請確認 Firebase 規則是否已更新！"); console.error(e); }
+        } catch(e) { alert("儲存失敗，請確認網路或 Firebase 規則！"); console.error(e); }
     };
 
     window.deleteMenuFromCloud = async function() {
@@ -1418,6 +1699,27 @@
     let currentUnsubscribe = null; 
     window.currentActiveOrders = [];
     window.currentAdjMap = {};
+
+    // 🚀 復原系統通知中心渲染函式並支援 teacher 顯示
+    function renderNotifications(c, p) {
+        const nc = document.getElementById('notificationCenter');
+        if(c.length === 0 && p.length === 0) { nc.style.display = 'none'; return; }
+        nc.style.display = 'block';
+        let ch = c.length > 0 ? `<strong style="display:flex; align-items:center;"><span class="material-symbols-outlined">cancel</span> 取消訂單 (請確認)：</strong><br>` : '';
+        c.forEach(o => {
+            let label = o.studentId === 99 ? 'teacher' : `${o.studentId} 號`;
+            ch += `<div class="notif-badge"><strong>${label}</strong> <button onclick="dismissCancel('${o.docId || (o.date + '_' + o.studentId)}')">清除通知</button></div>`;
+        });
+        document.getElementById('cancelNotifs').innerHTML = ch;
+        
+        let ph = p.length > 0 ? `<strong style="display:flex; align-items:center;"><span class="material-symbols-outlined">payments</span> 繳費通知：</strong><br>` : '';
+        p.forEach(o => {
+            let label = o.studentId === 99 ? 'teacher' : `${o.studentId} 號`;
+            let adjSum = window.currentAdjMap[o.docId] || 0;
+            ph += `<div class="notif-badge"><strong>${label}</strong> <button onclick="updatePaidAmount('${o.docId || (o.date + '_' + o.studentId)}', ${o.price}, ${o.price}, ${adjSum})">結清 $${o.price}</button></div>`;
+        });
+        document.getElementById('paidNotifs').innerHTML = ph;
+    }
 
     window.renderOrderBoardUI = function() {
         let sortMode = document.getElementById('boardSortSelect').value;
@@ -1619,9 +1921,8 @@
             let itemsHtml = ''; for (let [item, count] of Object.entries(itemCounts)) itemsHtml += `<li>${item}：<strong>${count}</strong> 份</li>`;
             document.getElementById('statItemCounts').innerHTML = itemsHtml || "<li>無資料</li>";
 
+            renderNotifications(canceledAlerts, paidAlerts);
             renderOrderBoardUI();
-        }, (err) => {
-            document.getElementById('orderBoardGrid').innerHTML = `<div style="padding:20px; color:#d32f2f; font-weight:bold; text-align:center; width:100%;">⚠️ Firebase 資料庫連線被拒絕！請前往 Firebase Console -> Firestore Database -> Rules，將規則改為 allow read, write: if true; 並發布！</div>`;
         });
     }
 
@@ -1737,7 +2038,10 @@
         if(!confirm("再次確認：資料刪除後將無法復原，真的要清除嗎？")) return;
         try {
             const snapshot = await getDocs(collection(db, "orders")); let count = 0;
-            snapshot.forEach(async (docSnap) => { await deleteDoc(doc(db, "orders", docSnap.id)); count++; });
+            for (let docSnap of snapshot.docs) {
+                await deleteDoc(doc(db, "orders", docSnap.id));
+                count++;
+            }
             logAdminAction("⚠️ 危險操作", `【重大警告】刪除了系統中所有 ${count} 筆歷史訂單與帳務紀錄！`);
             alert(`✅ 已成功刪除 ${count} 筆歷史紀錄！帳務與歷史紀錄已歸零。`);
             if (document.getElementById('page-ledger').classList.contains('active')) { loadLedger(); }
@@ -1785,7 +2089,7 @@
                 let label = id === 99 ? 'teacher' : `${id} 號`;
 
                 html += `<tr>
-                            <td data-label="座號"><button class="btn btn-outline" style="margin:0; padding:6px 12px; border-radius:20px; font-size:14px; border-color:#d2d2d7;" onclick="switchPage('page-student-records'); document.getElementById('recordStudentFilter').value='${id}'; loadStudentRecords();"><span class="material-symbols-outlined" style="font-size:16px; margin:0 4px 0 0;">search</span> <strong>${label}</strong></button></td>
+                            <td data-label="座號"><button class="btn btn-outline" style="margin:0; padding:6px 12px; border-radius:20px; font-size:14px; border-color:#d2d2d7;" onclick="switchPage('page-student-records'); loadStudentRecords('${id}')"><span class="material-symbols-outlined" style="font-size:16px; margin:0 4px 0 0;">search</span> <strong>${label}</strong></button></td>
                             <td data-label="應付總額" style="color:#555;">$${s.debt}</td>
                             <td data-label="已繳總額" style="font-weight:600;">$${s.paid}</td>
                             <td data-label="結算狀態">${finalStatus}</td>
@@ -1804,9 +2108,7 @@
                      </tr>`;
 
             document.getElementById('ledgerTableBody').innerHTML = html;
-        } catch(e) {
-            document.getElementById('ledgerTableBody').innerHTML = `<tr><td colspan="5" style="color:red;">讀取失敗，請檢查 Firebase 規則設定</td></tr>`;
-        }
+        } catch(e) {}
     }
 
     window.prepareAdjustment = function(studentId) {
@@ -1930,7 +2232,7 @@
         try {
             await setDoc(doc(db, "orders", `${todayStr}_adj_${studentId}_${timestamp}`), orderData);
             logAdminAction("事後退補", `對座號 ${studentId} 執行 ${type} $${amount}，備註: ${note}`);
-            alert(`✅ 成功為 ${studentId} 號執行 ${type} $${amount}！已補平該筆帳務並同步至前台。`);
+            alert(`✅ 成功為 ${studentId === 99 ? 'teacher' : studentId + ' 號'} 執行 ${type} $${amount}！已補平該筆帳務並同步至前台。`);
             
             loadUnsettledOrders(); 
             switchPage('page-ledger');
@@ -1995,7 +2297,10 @@
         }
     };
 
-    window.loadStudentRecords = async function() {
+    window.loadStudentRecords = async function(specificId) {
+        if (specificId) {
+            document.getElementById('recordStudentFilter').value = String(specificId);
+        }
         document.getElementById('recordTableBody').innerHTML = `<tr><td colspan="5" data-label="狀態">讀取中...</td></tr>`;
         const studentIdStr = document.getElementById('recordStudentFilter').value;
         const dateStr = document.getElementById('recordDateFilter').value;
@@ -2048,7 +2353,7 @@
                     <td data-label="座號"><strong>${label}</strong></td>
                     <td data-label="日期">${o.date}</td>
                     <td data-label="餐廳/餐點" style="text-align:left;">${mealContent}</td>
-                    <td data-label="金額">$${o.price} (已付:$${paidAmt})</td>
+                    <td data-label="金額">$${o.price}</td>
                     <td data-label="狀態" style="font-weight:bold;">${status}</td>
                 </tr>`;
             });
@@ -2189,7 +2494,6 @@
         } catch(e) { document.getElementById('activityTableBody').innerHTML = `<tr><td colspan="5" data-label="狀態" style="color:red;">讀取稽核紀錄失敗</td></tr>`; }
     }
 
-    // 🚀 v2.7.0: 支援直接修改歷史訂單的「已付金額 (paidAmount)」
     window.loadHistoryForEdit = async function() {
         const dateVal = document.getElementById('editHistoryDate').value; 
         document.getElementById('editTableBody').innerHTML = `<tr><td colspan="6" data-label="狀態">讀取中...</td></tr>`;
@@ -2228,7 +2532,7 @@
                 isCancelled 
             }); 
             logAdminAction("修改歷史紀錄", `修改了 ${dateVal} 座號 ${studentId} 的訂單資料`);
-            alert("✅ 修改成功！帳務與動態排行榜已自動同步。"); 
+            alert("✅ 修改成功！動態排行榜與帳務已自動更新。"); 
         } 
         catch(e) { alert("儲存失敗"); }
     }
@@ -2237,13 +2541,28 @@
         const listEl = document.getElementById('scheduledMenusList'); listEl.innerHTML = "讀取中...";
         try {
             const snap = await getDocs(collection(db, "dailyMenus"));
+            let arr = [];
+            snap.forEach(doc => arr.push({ id: doc.id, restaurant: doc.data().restaurant }));
+            arr.sort((a,b) => b.id.localeCompare(a.id));
             let html = "";
-            snap.forEach(doc => {
-                html += `<div>${doc.id} - ${doc.data().restaurant}</div>`;
+            arr.forEach(item => {
+                html += `<div style="display:flex; justify-content:space-between; align-items:center; padding:3px 0; border-bottom:1px dashed #eee;">
+                            <span><strong>${item.id}</strong> - ${item.restaurant}</span>
+                            <span style="color:#d32f2f; cursor:pointer; font-size:12px; font-weight:bold;" onclick="deleteScheduledMenu('${item.id}')">✕ 刪除</span>
+                         </div>`;
             });
             listEl.innerHTML = html || "無排程";
-        } catch(e) { listEl.innerHTML = "讀取失敗 (請更新 Firebase Rules)"; }
+        } catch(e) { listEl.innerHTML = "讀取失敗"; }
     }
+
+    window.deleteScheduledMenu = async function(dateId) {
+        if(!confirm(`確定要刪除 ${dateId} 的餐廳排程嗎？`)) return;
+        try {
+            await deleteDoc(doc(db, "dailyMenus", dateId));
+            logAdminAction("刪除排程", `刪除了 ${dateId} 的餐廳排程`);
+            loadScheduledMenus();
+        } catch(e) { alert("刪除排程失敗"); }
+    };
 
     window.listenToAnnouncements = function() {
         onSnapshot(doc(db, "system", "announcement"), async (docSnap) => {
@@ -2268,7 +2587,29 @@
         document.getElementById('unlockFrontendBtn').style.display = 'none';
         alert("廣播已撤除，前台若有鎖定也已一併解除！"); 
     }
-    window.clearTodayOrders = async function() { alert("清除功能已鎖定"); }
+
+    // 🚀 完整實作：清除所選日期的所有訂單
+    window.clearTodayOrders = async function() {
+        const targetDate = document.getElementById('adminDate').value;
+        if(!targetDate) return;
+        if(!confirm(`⚠️ 警告：確定要完全清除【${targetDate}】當日的所有訂單嗎？\n此操作無法復原！`)) return;
+        if(!confirm(`再次確認：真的要刪除【${targetDate}】的所有訂單嗎？`)) return;
+        try {
+            const q = query(collection(db, "orders"), where("date", "==", targetDate));
+            const snap = await getDocs(q);
+            let count = 0;
+            for (let docSnap of snap.docs) {
+                if (!docSnap.data().isAdjustment) {
+                    await deleteDoc(doc(db, "orders", docSnap.id));
+                    count++;
+                }
+            }
+            await logAdminAction("清除單日訂單", `清除了 ${targetDate} 的 ${count} 筆訂單`);
+            alert(`✅ 已成功清除 ${targetDate} 共 ${count} 筆訂單！`);
+        } catch(e) {
+            alert("清除失敗：" + e);
+        }
+    }
 </script>
 </body>
 </html>
