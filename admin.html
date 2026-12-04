@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-TW" data-style-theme="minimal">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#111113">
+    <meta name="theme-color" content="#181614">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="217後台">
@@ -25,16 +25,38 @@
             2. 免符號格式：無數字行自動變分類，尾端有數字行（如 <code>排骨飯 85</code>）自動拆出品項與價格。
         </p>
         <div style="background:var(--surface-subtle); padding:12px; border-radius:10px; margin-bottom:12px; border:1px dashed var(--border-strong);">
-            <label style="font-size:13px; font-weight:700; display:block; margin-bottom:6px;">📂 方式一：上傳檔案 (.txt / .csv)</label>
+            <label style="font-size:13px; font-weight:700; display:block; margin-bottom:6px;">方式一：上傳檔案 (.txt / .csv)</label>
             <input type="file" id="menuFileInput" accept=".txt,.csv" onchange="handleMenuFileUpload(event)" style="margin:0; padding:6px;">
         </div>
-        <label style="font-size:13px; font-weight:700; display:block; margin-bottom:6px;">📋 方式二：貼上文字內容</label>
+        <label style="font-size:13px; font-weight:700; display:block; margin-bottom:6px;">方式二：貼上文字內容</label>
         <textarea id="smartImportTextarea" rows="9" style="font-family:monospace; font-size:13.5px; line-height:1.5;" placeholder="#飯類便當&#10;排骨飯, 85&#10;雞腿飯 95&#10;&#10;#湯品&#10;貢丸湯 35"></textarea>
         <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
             <button class="btn btn-primary" style="flex:2; margin:0;" onclick="executeSmartImport('replace')">覆蓋現有菜單</button>
             <button class="btn btn-accent" style="flex:2; margin:0;" onclick="executeSmartImport('append')">附加在現有菜單後</button>
             <button class="btn btn-secondary" style="flex:1; margin:0;" onclick="closeSmartImportModal()">取消</button>
         </div>
+    </div>
+</div>
+
+<!-- 推薦菜單審核與微調 Modal -->
+<div id="proposalReviewModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:680px;">
+        <h2><span class="material-symbols-outlined">rate_review</span> 檢視與微調推薦菜單</h2>
+        <div id="proposalReviewMeta" style="background:var(--surface-subtle); padding:12px 14px; border-radius:10px; border:1px solid var(--border); margin-bottom:14px; font-size:13.5px; line-height:1.6;"></div>
+
+        <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px;">餐廳名稱（核准前可微調）：</label>
+        <input type="text" id="propReviewRestName" maxlength="80" placeholder="餐廳名稱">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px 0;">
+            <span style="font-size:13.5px; font-weight:700;">提案品項與價格清單（可微調或增刪）：</span>
+            <button type="button" class="btn-school" id="btnAddPropReviewRow" onclick="addProposalReviewRow()">+ 新增一列</button>
+        </div>
+        <div id="proposalReviewRows" style="max-height:280px; overflow-y:auto; padding-right:2px;"></div>
+
+        <label style="font-size:13px; font-weight:700; display:block; margin:12px 0 4px 0;">負責人回覆（將顯示於學生提案進度）：</label>
+        <input type="text" id="propReviewAdminReply" maxlength="160" placeholder="例如：已核准並上架至雲端菜單庫！或說明退回原因">
+
+        <div id="proposalReviewActions" style="display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;"></div>
     </div>
 </div>
 
@@ -46,16 +68,16 @@
         <div id="planBConfirmStats" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;"></div>
 
         <div style="font-size:13px; color:var(--ink-soft); margin-bottom:10px; line-height:1.5;">
-            💡 <strong>操作說明：</strong>原本有訂餐者預設打勾納入改訂，取消勾選即「現場口頭退出作廢（已繳金額轉入應退款帳本）」；原本沒訂餐者可勾選「臨時加入改訂」。
+            <strong>操作說明：</strong>原本有訂餐者預設打勾納入改訂，取消勾選即「現場口頭退出作廢（已繳金額轉入應退款帳本）」；原本沒訂餐者可勾選「臨時加入改訂」。
         </div>
 
-        <h3 style="font-size:14.5px; margin:14px 0 8px 0;">📌 原本有訂餐（預設加入改訂，取消勾選＝口頭退出）</h3>
+        <h3 style="font-size:14.5px; margin:14px 0 8px 0;">原本有訂餐（預設加入改訂，取消勾選＝口頭退出）</h3>
         <div id="planBOrigList"></div>
 
-        <h3 style="font-size:14.5px; margin:18px 0 8px 0;">➕ 原本未訂餐（勾選＝臨時加入改訂）</h3>
+        <h3 style="font-size:14.5px; margin:18px 0 8px 0;">原本未訂餐（勾選＝臨時加入改訂）</h3>
         <div id="planBNonOrigList"></div>
 
-        <div style="display:flex; gap:10px; margin-top:20px; position:sticky; bottom:-24px; background:#fff; padding:14px 0 4px 0; border-top:1px solid var(--border);">
+        <div style="display:flex; gap:10px; margin-top:20px; position:sticky; bottom:-24px; background:var(--surface-solid); padding:14px 0 4px 0; border-top:1px solid var(--border);">
             <button class="btn btn-secondary" style="flex:1; margin:0;" onclick="closePlanBConfirmModal()">返回調整餐點</button>
             <button class="btn btn-primary" id="btnExecutePlanBFinal" style="flex:2; margin:0;" onclick="executePlanBFinal()">確認名單並正式啟動備案！</button>
         </div>
@@ -84,14 +106,17 @@
     <div class="header">
         <button class="menu-btn" onclick="toggleMenu()" aria-label="選單"><span class="material-symbols-outlined">menu</span></button>
         <div class="header-title">217 午餐後台管理</div>
-        <button class="header-action-btn" onclick="triggerAppSync()" title="立即同步最新資料" aria-label="同步"><span class="material-symbols-outlined">refresh</span></button>
+        <div class="header-right-actions">
+            <button class="header-action-btn" onclick="showBgSelector()" title="風格與背景設定" aria-label="風格與背景"><span class="material-symbols-outlined">palette</span></button>
+            <button class="header-action-btn" onclick="triggerAppSync()" title="立即同步最新資料" aria-label="同步"><span class="material-symbols-outlined">refresh</span></button>
+        </div>
     </div>
 
     <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <span>系統管理選單</span>
-            <span class="version-badge">v3.0.0</span>
+            <span class="version-badge">v3.1.0</span>
         </div>
         <div class="account-status">
             <div style="display:flex; align-items:center;"><span class="material-symbols-outlined" style="margin-right:6px;">admin_panel_settings</span> 系統管理員</div>
@@ -99,10 +124,12 @@
         </div>
         <ul class="sidebar-menu">
             <li><a href="javascript:void(0)" onclick="switchPage('page-dashboard'); toggleMenu();"><span class="material-symbols-outlined">admin_panel_settings</span> 系統主控台</a></li>
-            <li class="sub-item"><a href="javascript:void(0)" onclick="scrollToSection('adminDateSection'); toggleMenu();"><span class="material-symbols-outlined">event</span> 排程與時間設定</a></li>
-            <li class="sub-item"><a href="javascript:void(0)" onclick="scrollToSection('orderBoardSection'); toggleMenu();"><span class="material-symbols-outlined">table_chart</span> 訂單即時看板</a></li>
-            <li class="sub-item"><a href="javascript:void(0)" onclick="scrollToSection('statsSection'); toggleMenu();"><span class="material-symbols-outlined">bar_chart</span> 統計報表與合併總表</a></li>
-            <li class="sub-item"><a href="javascript:void(0)" onclick="scrollToSection('planBSection'); toggleMenu();"><span class="material-symbols-outlined">emergency</span> 危機處理：啟動備案機制</a></li>
+            <li class="sub-item"><a href="javascript:void(0)" onclick="openDashboardTab('schedule'); toggleMenu();"><span class="material-symbols-outlined">event</span> 排程與時間設定</a></li>
+            <li class="sub-item"><a href="javascript:void(0)" onclick="openDashboardTab('orders'); toggleMenu();"><span class="material-symbols-outlined">table_chart</span> 訂單即時看板</a></li>
+            <li class="sub-item"><a href="javascript:void(0)" onclick="openDashboardTab('stats'); toggleMenu();"><span class="material-symbols-outlined">bar_chart</span> 統計報表與合併總表</a></li>
+            <li class="sub-item"><a href="javascript:void(0)" onclick="openDashboardTab('crisis'); toggleMenu();"><span class="material-symbols-outlined">emergency</span> 危機處理：啟動備案機制</a></li>
+
+            <li><a href="javascript:void(0)" onclick="switchPage('page-proposals'); toggleMenu();"><span class="material-symbols-outlined">inbox</span> 推薦菜單接收站 <span id="proposalPendingBadge" class="nav-pending-badge" style="display:none;">0</span></a></li>
 
             <li><a href="javascript:void(0)" onclick="switchPage('page-ledger'); toggleMenu();"><span class="material-symbols-outlined">account_balance_wallet</span> 班級付款總情形</a></li>
             <li class="sub-item"><a href="javascript:void(0)" onclick="switchPage('page-student-records'); loadStudentRecords(); toggleMenu();"><span class="material-symbols-outlined">search</span> 查詢狀態與紀錄</a></li>
@@ -116,17 +143,18 @@
             <li><a href="javascript:void(0)" onclick="switchPage('page-feedbacks'); toggleMenu();"><span class="material-symbols-outlined">forum</span> 意見反應 &amp; 許願池接收站</a></li>
             <li><a href="javascript:void(0)" onclick="switchPage('page-historyEdit'); toggleMenu();"><span class="material-symbols-outlined">edit_note</span> 修改歷史紀錄</a></li>
             <li><a href="javascript:void(0)" onclick="switchPage('page-activity'); toggleMenu();"><span class="material-symbols-outlined">manage_search</span> 網頁活動稽核紀錄</a></li>
-            <li><a href="javascript:void(0)" onclick="switchPage('page-updateLog'); toggleMenu();"><span class="material-symbols-outlined">update</span> 網頁更新紀錄 <span class="version-badge">v3.0.0</span></a></li>
+            <li><a href="javascript:void(0)" onclick="switchPage('page-updateLog'); toggleMenu();"><span class="material-symbols-outlined">update</span> 網頁更新紀錄 <span class="version-badge">v3.1.0</span></a></li>
             <li><a href="https://docs.google.com/forms/d/e/1FAIpQLSdUCuskqguoA6PZEAovK6J5AvWAGsLlITICvFvRArJR4P5j8Q/viewform" target="_blank" rel="noopener noreferrer" onclick="toggleMenu()"><span class="material-symbols-outlined">assignment</span> 校方外食登記表單</a></li>
-            <li><a href="javascript:void(0)" onclick="showBgSelector(); toggleMenu();"><span class="material-symbols-outlined">palette</span> 個性化背景選擇</a></li>
+            <li><a href="javascript:void(0)" onclick="showBgSelector(); toggleMenu();"><span class="material-symbols-outlined">palette</span> 風格主題與背景選擇</a></li>
         </ul>
     </div>
 
     <div class="container admin-container">
         <div id="pwaInstallBanner"></div>
 
-        <!-- ==================== 1. 系統主控台 ==================== -->
+        <!-- ==================== 1. 系統主控台（獨立四分頁自由切換） ==================== -->
         <div id="page-dashboard" class="admin-page active">
+            <!-- 廣播提醒條（有廣播時才顯示） -->
             <div class="card" id="activeBroadcastSection" style="display:none; border:1.5px solid var(--danger); background:var(--danger-bg);">
                 <h2 style="color:var(--danger); border-bottom-color:var(--danger-border);">
                     <span class="material-symbols-outlined">campaign</span> 正在向全班廣播中！
@@ -142,130 +170,272 @@
                 </div>
             </div>
 
-            <div class="card">
-                <h2><span class="material-symbols-outlined">settings</span> 系統核心設定</h2>
-                <div class="settings-grid">
-                    <div style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border);" id="adminDateSection">
-                        <h3 style="margin-top:0; font-size:15px; display:flex; align-items:center;"><span class="material-symbols-outlined">calendar_today</span> 預排指定日期 / 當日強制換單</h3>
-                        <input type="date" id="scheduleDate">
-                        <select id="scheduleRestaurant"></select>
-                        <button class="btn btn-primary btn-full" id="btnSaveDailyMenu" style="margin-bottom:14px;" onclick="saveDailyMenu()">儲存排程 / 緊急換店作廢</button>
-                        <h3 style="margin-top:12px; font-size:14px; border-top:1px dashed var(--border-strong); padding-top:12px;">已排程的餐廳</h3>
-                        <div id="scheduledMenusList" style="font-size:13.5px; line-height:1.7; max-height:130px; overflow-y:auto;">讀取中...</div>
+            <!-- 頂部精簡日期與即時概況列 -->
+            <div class="card" style="padding:16px 20px; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span class="material-symbols-outlined" style="color:var(--accent); margin:0;">calendar_month</span>
+                        <span style="font-weight:700; font-size:14px;">作業日期：</span>
+                        <input type="date" id="adminDate" style="margin:0; width:auto; padding:6px 10px; font-weight:700;" onchange="syncDashboardDate(this.value)">
+                        <span id="dashRestaurantBadge" class="status-pill info">載入中...</span>
+                        <button type="button" id="dashNotifyQuickBtn" class="notify-toggle-chip" style="display:none;" onclick="toggleCurrentDateNotify()"></button>
                     </div>
-
-                    <div style="display:flex; flex-direction:column; gap:14px;">
-                        <div style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border);">
-                            <h3 style="margin-top:0; font-size:15px; display:flex; align-items:center;"><span class="material-symbols-outlined">schedule</span> 開放點餐時間區間</h3>
-                            <div style="display:flex; gap:10px;">
-                                <input type="time" id="sysStartTime" value="06:00" lang="en-GB" style="margin-bottom:0;">
-                                <input type="time" id="sysEndTime" value="11:00" lang="en-GB" style="margin-bottom:0;">
-                            </div>
-                            <button class="btn btn-primary btn-full" onclick="saveTimeSettings()">更新時間</button>
-                        </div>
-                        <div style="background:var(--danger-bg); padding:16px; border-radius:12px; border:1px solid var(--danger-border);">
-                            <h3 style="margin-top:0; font-size:15px; color:var(--danger); display:flex; align-items:center;"><span class="material-symbols-outlined">phonelink_erase</span> 強制登出所有學生裝置</h3>
-                            <button class="btn btn-danger btn-full" onclick="forceLogoutAllUsers()">強制全班登出</button>
-                        </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px;">
+                        <span class="status-pill info">有效 <strong id="dashQuickCount" class="num">0</strong> 人 / <strong id="dashQuickQty" class="num">0</strong> 份</span>
+                        <span class="status-pill unpaid">未收 $<strong id="dashQuickUnpaid" class="num">0</strong></span>
+                        <span id="dashQuickProposalChip" class="status-pill partial" style="display:none; cursor:pointer;" onclick="switchPage('page-proposals')"></span>
                     </div>
                 </div>
             </div>
 
+            <!-- 待辦通知中心（有取消或繳費通知時才出現） -->
             <div class="card" id="notificationCenter">
                 <h2><span class="material-symbols-outlined">notifications_active</span> 系統通知中心 (待辦事項)</h2>
                 <div id="cancelNotifs"></div>
                 <div id="paidNotifs" style="margin-top:12px;"></div>
             </div>
 
-            <div class="card" id="orderBoardSection">
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-                    <h2 style="border:none; padding:0; margin:0;"><span class="material-symbols-outlined">table_chart</span> 訂單即時看板</h2>
-                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                        <select id="boardSortSelect" onchange="renderOrderBoardUI()" style="margin:0; padding:7px 10px; font-size:13px; width:auto;">
-                            <option value="time">時間排序 (新到舊)</option>
-                            <option value="id">座號排序 (小到大)</option>
-                        </select>
-                        <button class="view-btn active" id="btnViewCard" onclick="setBoardView('card')"><span class="material-symbols-outlined" style="font-size:16px;">grid_view</span> 卡片</button>
-                        <button class="view-btn" id="btnViewTable" onclick="setBoardView('table')"><span class="material-symbols-outlined" style="font-size:16px;">list</span> 表格</button>
-                    </div>
-                </div>
-
-                <div style="background:var(--accent-bg); padding:10px 14px; border-radius:10px; margin-bottom:14px; border:1px solid var(--accent-border); display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                    <span class="material-symbols-outlined" style="color:var(--accent); margin:0;">event</span>
-                    <span style="font-weight:700; color:var(--accent); font-size:14px;">當前看板日期：</span>
-                    <input type="date" id="adminDate" style="margin:0; width:auto; border:none; background:transparent; font-weight:700; color:var(--accent); padding:4px;" onchange="listenToOrders(this.value)">
-                </div>
-
-                <p style="font-weight:600; font-size:15px; margin:8px 0;">有效訂單人數：<strong id="totalCount" class="num" style="font-size:18px;">0</strong> 人</p>
-
-                <div id="orderBoardGrid" class="order-board-grid">
-                    <div style="padding:20px; text-align:center; color:var(--ink-muted); width:100%;">連線讀取中...</div>
-                </div>
-                <div id="orderBoardTableContainer" class="table-responsive" style="display:none; margin-top:0;"></div>
-
-                <hr style="margin:26px 0; border:0; border-top:1px solid var(--border);">
-                <button class="btn btn-danger btn-full" onclick="clearTodayOrders()"><span class="material-symbols-outlined">delete_forever</span> 完全清除所選日期的所有訂單</button>
+            <!-- 主控台四分頁切換列（一目了然、不塞在同一頁） -->
+            <div class="subtab-bar" role="tablist" aria-label="主控台功能分頁">
+                <button type="button" class="subtab-btn active" id="tabBtn-orders" onclick="switchDashTab('orders')">
+                    <span class="material-symbols-outlined" style="font-size:18px;margin:0;">table_chart</span> 訂單即時看板
+                </button>
+                <button type="button" class="subtab-btn" id="tabBtn-stats" onclick="switchDashTab('stats')">
+                    <span class="material-symbols-outlined" style="font-size:18px;margin:0;">bar_chart</span> 統計與合併總表
+                </button>
+                <button type="button" class="subtab-btn" id="tabBtn-schedule" onclick="switchDashTab('schedule')">
+                    <span class="material-symbols-outlined" style="font-size:18px;margin:0;">event</span> 排程與時間設定
+                </button>
+                <button type="button" class="subtab-btn" id="tabBtn-crisis" onclick="switchDashTab('crisis')">
+                    <span class="material-symbols-outlined" style="font-size:18px;margin:0;">emergency</span> 危機備案機制
+                </button>
             </div>
 
-            <div class="card" id="statsSection">
-                <h2><span class="material-symbols-outlined">bar_chart</span> 統計報表與帳務中心</h2>
-                <div style="background:var(--accent-bg); padding:10px 14px; border-radius:10px; margin-bottom:14px; border:1px solid var(--accent-border); display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                    <span class="material-symbols-outlined" style="color:var(--accent); margin:0;">event</span>
-                    <span style="font-weight:700; color:var(--accent); font-size:14px;">當前報表日期：</span>
-                    <input type="date" id="statsDateFilter" style="margin:0; width:auto; border:none; background:transparent; font-weight:700; color:var(--accent); padding:4px;" onchange="document.getElementById('adminDate').value=this.value; listenToOrders(this.value)">
-                </div>
-
-                <div class="item-list">
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-                        <h3 style="margin:0; font-size:16px; display:flex; align-items:center;"><span class="material-symbols-outlined">call</span> 點餐總表（主品項合併＋客製化縮排）</h3>
-                        <button class="btn btn-school" onclick="copyForSchoolForm()"><span class="material-symbols-outlined">content_copy</span> 複製校方 / 店家點餐純文字</button>
-                    </div>
-                    <div id="statItemCounts">計算中...</div>
-                    <div id="statGlobalNotes" style="margin-top:12px;"></div>
-                </div>
-
-                <div class="stats-grid">
-                    <div class="stat-box"><div style="font-size:13px; color:var(--ink-soft); font-weight:600;">應收總額</div><div class="stat-value">$<span id="statTotalAmount">0</span></div></div>
-                    <div class="stat-box"><div style="font-size:13px; color:var(--ink-soft); font-weight:600;">目前已收</div><div class="stat-value">$<span id="statCollected">0</span></div></div>
-                    <div class="stat-box"><div style="font-size:13px; color:var(--ink-soft); font-weight:600;">尚未收取</div><div class="stat-value">$<span id="statUnpaidAmount">0</span></div></div>
-                </div>
-            </div>
-
-            <!-- 🚨 危機處理 v3.0.0：後台模擬前台點餐 ＋ 最終確認名單 -->
-            <div class="card planB-box" id="planBSection">
-                <h2 style="border-bottom:1px solid var(--border);"><span class="material-symbols-outlined" style="color:var(--danger);">emergency</span> 危機處理：啟動備案機制 (模擬點餐＋最終確認名單)</h2>
-                <p style="color:var(--ink-soft); font-size:14px; margin-top:0; line-height:1.6;">
-                    負責人直接像前台一樣選擇備案餐廳、餐點與客製化選項（代表全班統一餐）。送出前會開啟「<strong>最終確認名單</strong>」，讓您針對現場口頭退出或臨時加入的同學逐一勾選確認，並自動算出每人的補退差額！
-                </p>
-
-                <label style="font-weight:700; font-size:14px; display:block; margin:14px 0 6px;">1. 選擇備案店家：</label>
-                <select id="planBRestaurant" onchange="renderPlanBMenu()"></select>
-
-                <div id="planBMenuWorkspace" style="display:none; margin-top:14px;">
-                    <label style="font-weight:700; font-size:14px; display:block; margin-bottom:8px;">2. 點選全班統一餐點（可點多樣或加點飲料/配餐）：</label>
-                    <div id="planBMenuList" style="max-height:320px; overflow-y:auto; padding:12px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:12px;"></div>
-
-                    <div id="planBCustWrapper" style="display:none; margin-top:14px;">
-                        <label style="font-weight:700; font-size:14px; display:block; margin-bottom:8px;">3. 統一客製化選項與備註：</label>
-                        <div id="planBCustContainer"></div>
-                        <input type="text" id="planBGlobalNote" placeholder="給備案店家的統一備註（選填）" style="margin-top:8px;">
-                    </div>
-
-                    <div style="background:var(--surface-subtle); border:1px solid var(--border-strong); border-radius:12px; padding:14px 16px; margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                        <div>
-                            <div style="font-size:13px; color:var(--ink-soft); font-weight:600;">目前設定之統一備案餐：</div>
-                            <div id="planBSelectedSummary" style="font-size:15px; font-weight:700; color:var(--ink); margin-top:4px;">尚未選擇餐點</div>
-                        </div>
-                        <div style="text-align:right;">
-                            <div style="font-size:12.5px; color:var(--ink-soft);">每人單價</div>
-                            <div class="num" style="font-size:24px; font-weight:800; color:var(--danger);">$<span id="planBPriceDisplay">0</span></div>
+            <!-- 分頁 A：訂單即時看板（含帳務篩選、催繳複製、四欄差額明細） -->
+            <div id="dashPanel-orders" class="dash-panel active">
+                <div class="card" id="orderBoardSection">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                        <h2 style="border:none; padding:0; margin:0;"><span class="material-symbols-outlined">table_chart</span> 訂單即時看板</h2>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <button type="button" class="btn-school" id="btnCopyUnpaidList" onclick="copyUnpaidReminderList()">
+                                <span class="material-symbols-outlined" style="font-size:16px;margin:0;">content_copy</span> 複製催繳名單
+                            </button>
+                            <select id="boardSortSelect" onchange="renderOrderBoardUI()" style="margin:0; padding:7px 10px; font-size:13px; width:auto;">
+                                <option value="time">時間排序 (新到舊)</option>
+                                <option value="id">座號排序 (小到大)</option>
+                            </select>
+                            <button class="view-btn active" id="btnViewCard" onclick="setBoardView('card')"><span class="material-symbols-outlined" style="font-size:16px;margin:0;">grid_view</span> 卡片</button>
+                            <button class="view-btn" id="btnViewTable" onclick="setBoardView('table')"><span class="material-symbols-outlined" style="font-size:16px;margin:0;">list</span> 表格</button>
                         </div>
                     </div>
 
-                    <button class="btn btn-primary btn-full" style="margin-top:14px; padding:15px; font-size:15.5px;" onclick="openPlanBConfirmModal()">
-                        <span class="material-symbols-outlined">fact_check</span> 下一步：產生最終確認名單（處理口頭退出／加入）
-                    </button>
+                    <!-- 搜尋與四種帳務快速篩選膠囊 -->
+                    <div class="search-bar-wrap">
+                        <span class="material-symbols-outlined search-icon">search</span>
+                        <input type="text" id="boardSearchInput" placeholder="搜尋座號、餐點名稱或備註..." oninput="setBoardSearch(this.value)">
+                        <button type="button" id="btnClearBoardSearch" class="search-clear-btn" style="display:none;" onclick="setBoardSearch('')" aria-label="清除搜尋">
+                            <span class="material-symbols-outlined" style="font-size:16px;margin:0;">close</span>
+                        </button>
+                    </div>
+
+                    <div class="pill-bar" id="billingFilterPills">
+                        <button type="button" class="pill active" data-bf="all" onclick="setBillingFilter('all')">全部 (<span id="bfCountAll">0</span>)</button>
+                        <button type="button" class="pill" data-bf="unpaid" onclick="setBillingFilter('unpaid')">尚未繳清 (<span id="bfCountUnpaid">0</span>)</button>
+                        <button type="button" class="pill" data-bf="refund" onclick="setBillingFilter('refund')">溢繳待退 (<span id="bfCountRefund">0</span>)</button>
+                        <button type="button" class="pill" data-bf="settled" onclick="setBillingFilter('settled')">已結清 (<span id="bfCountSettled">0</span>)</button>
+                    </div>
+
+                    <!-- 篩選即時彙整條 -->
+                    <div class="billing-summary-strip" id="billingSummaryStrip">
+                        <span>有效訂單人數：<strong id="totalCount" class="num">0</strong> 人</span>
+                        <span class="num" id="billingStripNumbers">待收 $0 ｜ 應退 $0</span>
+                    </div>
+
+                    <div id="orderBoardGrid" class="order-board-grid">
+                        <div style="padding:20px; text-align:center; color:var(--ink-muted); width:100%;">連線讀取中...</div>
+                    </div>
+                    <div id="orderBoardTableContainer" class="table-responsive" style="display:none; margin-top:0;"></div>
+
+                    <hr style="margin:24px 0; border:0; border-top:1px solid var(--border);">
+                    <button class="btn btn-danger btn-full" onclick="clearTodayOrders()"><span class="material-symbols-outlined">delete_forever</span> 完全清除所選日期的所有訂單</button>
                 </div>
+            </div>
+
+            <!-- 分頁 B：統計報表與合併總表（雙模式切換＋底部共幾份） -->
+            <div id="dashPanel-stats" class="dash-panel">
+                <div class="card" id="statsSection">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+                        <h2 style="border:none; padding:0; margin:0;"><span class="material-symbols-outlined">bar_chart</span> 統計報表與叫餐合併總表</h2>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <input type="date" id="statsDateFilter" style="margin:0; width:auto; padding:6px 10px; font-size:13px;" onchange="syncDashboardDate(this.value)">
+                            <button class="btn-school" onclick="copyForSchoolForm()"><span class="material-symbols-outlined" style="font-size:16px;margin:0;">content_copy</span> 複製給店家／校方（含共幾份）</button>
+                        </div>
+                    </div>
+
+                    <!-- 帳務概況三格 -->
+                    <div class="stats-grid" style="margin-top:0; margin-bottom:16px;">
+                        <div class="stat-box"><div style="font-size:13px; color:var(--ink-soft); font-weight:600;">應收總額</div><div class="stat-value">$<span id="statTotalAmount">0</span></div></div>
+                        <div class="stat-box"><div style="font-size:13px; color:var(--ink-soft); font-weight:600;">目前已收</div><div class="stat-value">$<span id="statCollected">0</span></div></div>
+                        <div class="stat-box"><div style="font-size:13px; color:var(--ink-soft); font-weight:600;">尚未收取</div><div class="stat-value">$<span id="statUnpaidAmount">0</span></div></div>
+                    </div>
+
+                    <!-- 雙模式切換器 -->
+                    <div class="item-list" style="margin-top:0;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                            <h3 style="margin:0; font-size:15.5px; display:flex; align-items:center;"><span class="material-symbols-outlined">call</span> 店家叫餐總表</h3>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="view-btn active" id="btnSummaryCompact" onclick="setSummaryViewMode('compact')">
+                                    <span class="material-symbols-outlined" style="font-size:16px;margin:0;">view_module</span> 一目了然緊湊總覽
+                                </button>
+                                <button type="button" class="view-btn" id="btnSummaryDetail" onclick="setSummaryViewMode('detail')">
+                                    <span class="material-symbols-outlined" style="font-size:16px;margin:0;">view_agenda</span> 詳細列表
+                                </button>
+                            </div>
+                        </div>
+                        <div id="statItemCounts">計算中...</div>
+                        <div id="statGlobalNotes" style="margin-top:12px;"></div>
+                        <!-- 底部醒目總份數列 -->
+                        <div class="summary-footer-bar" id="statSummaryFooter">
+                            <span>總計：共 <span id="statTotalQty" class="num" style="font-size:19px;">0</span> 份</span>
+                            <span class="num">總金額：$<span id="statFooterAmount">0</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分頁 C：排程與時間設定（單日 / 每週課表 / 已排程總覽） -->
+            <div id="dashPanel-schedule" class="dash-panel">
+                <div class="card" id="adminDateSection">
+                    <h2><span class="material-symbols-outlined">event</span> 排程、通知開關與點餐時段</h2>
+
+                    <div class="subtab-bar" style="margin-bottom:16px;">
+                        <button type="button" class="subtab-btn active" id="schedSubBtn-single" onclick="switchScheduleSubtab('single')">單日排程與開放時段</button>
+                        <button type="button" class="subtab-btn" id="schedSubBtn-weekly" onclick="switchScheduleSubtab('weekly')">每週課表循環排程</button>
+                        <button type="button" class="subtab-btn" id="schedSubBtn-overview" onclick="switchScheduleSubtab('overview')">已排程與通知開關總覽</button>
+                    </div>
+
+                    <!-- 子分頁 1：單日排程與時間設定 -->
+                    <div id="schedSub-single">
+                        <div class="settings-grid">
+                            <div style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border);">
+                                <h3 style="margin-top:0; font-size:15px; display:flex; align-items:center;"><span class="material-symbols-outlined">calendar_today</span> 預排指定日期 / 當日強制換單</h3>
+                                <input type="date" id="scheduleDate" onchange="syncSingleScheduleNotifyDefault()">
+                                <select id="scheduleRestaurant"></select>
+                                <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:var(--surface-solid); border:1px solid var(--border); border-radius:10px; margin-bottom:12px; cursor:pointer; font-size:13px;">
+                                    <input type="checkbox" id="scheduleAllowNotify" checked style="width:17px; height:17px; margin:0; accent-color:var(--ink);">
+                                    <span><strong>允許此日發送未訂餐通知</strong><br><span style="font-size:11.5px; color:var(--ink-muted);">提醒時間由同學於前台 06:00～11:00 自訂</span></span>
+                                </label>
+                                <button class="btn btn-primary btn-full" id="btnSaveDailyMenu" style="margin-top:0;" onclick="saveDailyMenu()">儲存排程 / 緊急換店作廢</button>
+                            </div>
+
+                            <div style="display:flex; flex-direction:column; gap:14px;">
+                                <div style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border);">
+                                    <h3 style="margin-top:0; font-size:15px; display:flex; align-items:center;"><span class="material-symbols-outlined">schedule</span> 開放點餐時間區間</h3>
+                                    <div style="display:flex; gap:10px;">
+                                        <input type="time" id="sysStartTime" value="06:00" lang="en-GB" style="margin-bottom:0;">
+                                        <input type="time" id="sysEndTime" value="11:00" lang="en-GB" style="margin-bottom:0;">
+                                    </div>
+                                    <button class="btn btn-primary btn-full" onclick="saveTimeSettings()">更新時間</button>
+                                </div>
+                                <div style="background:var(--danger-bg); padding:16px; border-radius:12px; border:1px solid var(--danger-border);">
+                                    <h3 style="margin-top:0; font-size:15px; color:var(--danger); display:flex; align-items:center;"><span class="material-symbols-outlined">phonelink_erase</span> 強制登出所有學生裝置</h3>
+                                    <button class="btn btn-danger btn-full" onclick="forceLogoutAllUsers()">強制全班登出</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 子分頁 2：每週課表循環排程 -->
+                    <div id="schedSub-weekly" style="display:none;">
+                        <div style="background:var(--surface-subtle); padding:14px 16px; border-radius:12px; border:1px solid var(--border); margin-bottom:14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <span style="font-size:13px; font-weight:700;">目標週（週一起算）：</span>
+                                <input type="date" id="weeklyStartMonday" style="margin:0; width:auto; padding:6px 10px; font-size:13px;" onchange="renderWeeklySchedulePlanner()">
+                                <button type="button" class="btn-school" onclick="setWeeklyTargetOffset(0)">本週</button>
+                                <button type="button" class="btn-school" onclick="setWeeklyTargetOffset(7)">下週</button>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <select id="weeklyConflictMode" style="margin:0; width:auto; padding:6px 10px; font-size:13px;">
+                                    <option value="skip">衝突處理：僅填入空白日</option>
+                                    <option value="overwrite">衝突處理：覆蓋既有排程</option>
+                                </select>
+                                <button type="button" class="btn-school" onclick="copyPreviousWeekSchedule()">
+                                    <span class="material-symbols-outlined" style="font-size:16px;margin:0;">content_copy</span> 複製上一週排程
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="weeklyScheduleRows"></div>
+
+                        <button type="button" class="btn btn-primary btn-full" id="btnApplyWeeklySchedule" style="margin-top:12px;" onclick="applyWeeklySchedule()">
+                            <span class="material-symbols-outlined">event_available</span> 批次套用至週一～週五排程
+                        </button>
+                    </div>
+
+                    <!-- 子分頁 3：已排程與單日通知開關總覽 -->
+                    <div id="schedSub-overview" style="display:none;">
+                        <div id="missingWeekdaysAlert" style="display:none; background:var(--warning-bg); border:1px solid var(--warning-border); color:var(--warning); border-radius:10px; padding:10px 14px; margin-bottom:12px; font-size:13px; font-weight:600;"></div>
+                        <p style="font-size:13px; color:var(--ink-soft); margin-top:0;">點擊右側通知標籤可即時切換該日是否發送未訂餐提醒（適合段考週、校慶、彈性休假微調）。</p>
+                        <div id="scheduledMenusList" style="font-size:13.5px; line-height:1.7;">讀取中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分頁 D：危機處理：啟動備案機制 -->
+            <div id="dashPanel-crisis" class="dash-panel">
+                <div class="card planB-box" id="planBSection">
+                    <h2 style="border-bottom:1px solid var(--border);"><span class="material-symbols-outlined" style="color:var(--danger);">emergency</span> 危機處理：啟動備案機制 (模擬點餐＋最終確認名單)</h2>
+                    <p style="color:var(--ink-soft); font-size:14px; margin-top:0; line-height:1.6;">
+                        負責人直接像前台一樣選擇備案餐廳、餐點與客製化選項（代表全班統一餐）。送出前會開啟「<strong>最終確認名單</strong>」，讓您針對現場口頭退出或臨時加入的同學逐一勾選確認，並自動算出每人的補退差額與全班淨差額！
+                    </p>
+
+                    <label style="font-weight:700; font-size:14px; display:block; margin:14px 0 6px;">1. 選擇備案店家：</label>
+                    <select id="planBRestaurant" onchange="renderPlanBMenu()"></select>
+
+                    <div id="planBMenuWorkspace" style="display:none; margin-top:14px;">
+                        <label style="font-weight:700; font-size:14px; display:block; margin-bottom:8px;">2. 點選全班統一餐點（可點多樣或加點飲料/配餐）：</label>
+                        <div id="planBMenuList" style="max-height:320px; overflow-y:auto; padding:12px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:12px;"></div>
+
+                        <div id="planBCustWrapper" style="display:none; margin-top:14px;">
+                            <label style="font-weight:700; font-size:14px; display:block; margin-bottom:8px;">3. 統一客製化選項與備註：</label>
+                            <div id="planBCustContainer"></div>
+                            <input type="text" id="planBGlobalNote" placeholder="給備案店家的統一備註（選填）" style="margin-top:8px;">
+                        </div>
+
+                        <div style="background:var(--surface-subtle); border:1px solid var(--border-strong); border-radius:12px; padding:14px 16px; margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div>
+                                <div style="font-size:13px; color:var(--ink-soft); font-weight:600;">目前設定之統一備案餐：</div>
+                                <div id="planBSelectedSummary" style="font-size:15px; font-weight:700; color:var(--ink); margin-top:4px;">尚未選擇餐點</div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div style="font-size:12.5px; color:var(--ink-soft);">每人單價</div>
+                                <div class="num" style="font-size:24px; font-weight:800; color:var(--danger);">$<span id="planBPriceDisplay">0</span></div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary btn-full" style="margin-top:14px; padding:15px; font-size:15.5px;" onclick="openPlanBConfirmModal()">
+                            <span class="material-symbols-outlined">fact_check</span> 下一步：產生最終確認名單（處理口頭退出／加入）
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 1.5 推薦菜單接收站（v3.1.0 獨立頁面） ==================== -->
+        <div id="page-proposals" class="admin-page">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+                    <h2 style="border:none; padding:0; margin:0;"><span class="material-symbols-outlined">inbox</span> 推薦菜單接收站</h2>
+                    <button type="button" class="btn-school" onclick="loadProposals()"><span class="material-symbols-outlined" style="font-size:16px;margin:0;">refresh</span> 重新整理</button>
+                </div>
+                <p style="font-size:13.5px; color:var(--ink-soft); margin-top:0;">同學於前台提交的新餐廳或菜單修改提案都會彙整於此；負責人可微調品項價格後一鍵核准上架至「雲端菜單管理庫」。</p>
+                <div class="pill-bar" id="proposalFilterPills" style="margin-bottom:14px;">
+                    <button type="button" class="pill active" data-pf="pending" onclick="setProposalFilter('pending')">待審核 (<span id="pfCountPending">0</span>)</button>
+                    <button type="button" class="pill" data-pf="approved" onclick="setProposalFilter('approved')">已採納 (<span id="pfCountApproved">0</span>)</button>
+                    <button type="button" class="pill" data-pf="rejected" onclick="setProposalFilter('rejected')">已退回 (<span id="pfCountRejected">0</span>)</button>
+                    <button type="button" class="pill" data-pf="all" onclick="setProposalFilter('all')">全部 (<span id="pfCountAll">0</span>)</button>
+                </div>
+                <div id="proposalsListContainer">讀取中...</div>
             </div>
         </div>
 
@@ -304,8 +474,8 @@
                         <div style="flex:1; min-width:160px;">
                             <label style="font-weight:700; font-size:14px; display:block; margin-bottom:6px;">調整類型：</label>
                             <select id="adjType">
-                                <option value="補收">➕ 補收現金 (結清欠款)</option>
-                                <option value="退款">➖ 退還現金 (退回溢繳)</option>
+                                <option value="補收">補收現金 (結清欠款)</option>
+                                <option value="退款">退還現金 (退回溢繳)</option>
                             </select>
                         </div>
                         <div style="flex:1; min-width:120px;">
@@ -349,7 +519,7 @@
             </div>
         </div>
 
-        <!-- ==================== 5. 資料匯出與快照備份中心 (NEW) ==================== -->
+        <!-- ==================== 5. 資料匯出與快照備份中心 ==================== -->
         <div id="page-backup" class="admin-page">
             <div class="card">
                 <h2><span class="material-symbols-outlined">cloud_download</span> 資料匯出與系統快照備份中心</h2>
@@ -358,7 +528,7 @@
                 </p>
 
                 <div style="background:var(--surface-subtle); padding:18px; border-radius:12px; border:1px solid var(--border); margin-bottom:20px;">
-                    <h3 style="margin:0 0 12px 0; font-size:15.5px;">📊 一、 訂單與帳務報表匯出</h3>
+                    <h3 style="margin:0 0 12px 0; font-size:15.5px;">一、訂單與帳務報表匯出</h3>
                     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
                         <button class="btn-school" onclick="setExportRangePreset('today')">只選今日</button>
                         <button class="btn-school" onclick="setExportRangePreset('month')">選取本月</button>
@@ -383,16 +553,16 @@
                 </div>
 
                 <div style="background:var(--accent-bg); padding:18px; border-radius:12px; border:1px solid var(--accent-border);">
-                    <h3 style="margin:0 0 8px 0; font-size:15.5px; color:var(--accent);">🛡️ 二、 系統完整快照備份與災難還原 (.json)</h3>
+                    <h3 style="margin:0 0 8px 0; font-size:15.5px; color:var(--accent);">二、系統完整快照備份與災難還原 (.json)</h3>
                     <p style="font-size:13.5px; color:var(--ink-soft); margin:0 0 14px 0; line-height:1.6;">
-                        完整備份雲端所有餐廳菜單、每日排程、歷史訂單與帳務、系統設定、評分與許願池。建議每月或大幅修改前留存一份。
+                        完整備份雲端所有餐廳菜單、每日排程、歷史訂單與帳務、推薦提案、系統設定、評分與許願池。
                     </p>
                     <button class="btn btn-primary" id="btnDownloadSnapshot" style="margin:0 0 18px 0;" onclick="downloadFullSnapshot()">
                         <span class="material-symbols-outlined">download</span> 下載完整系統快照 (.json)
                     </button>
 
-                    <div style="background:#fff; padding:14px; border-radius:10px; border:1px dashed var(--accent);">
-                        <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:8px;">♻️ 從快照檔還原資料庫：</label>
+                    <div style="background:var(--surface-solid); padding:14px; border-radius:10px; border:1px dashed var(--accent);">
+                        <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:8px;">從快照檔還原資料庫：</label>
                         <input type="file" id="snapshotFileInput" accept=".json" onchange="handleSnapshotFileSelect(event)" style="margin:0 0 10px 0; padding:6px;">
                         <div id="snapshotPreviewInfo" style="font-size:13px; color:var(--ink-soft); margin-bottom:10px; display:none;"></div>
                         <button class="btn btn-danger" id="btnRestoreSnapshot" style="margin:0; display:none;" onclick="executeSnapshotRestore()">
@@ -403,11 +573,11 @@
             </div>
         </div>
 
-        <!-- ==================== 6. 歷代熱門排行榜 ==================== -->
+        <!-- ==================== 6. 歷代熱門排行榜（單位：定了幾天） ==================== -->
         <div id="page-historyRank" class="admin-page">
             <div class="card">
-                <h2><span class="material-symbols-outlined">leaderboard</span> 歷代排行榜總計</h2>
-                <p style="font-size:13.5px; color:var(--ink-soft); margin-top:0; margin-bottom:14px;">採用即時動態運算機制，每次開啟皆匯入包含今日在內的最新訂單大數據。</p>
+                <h2><span class="material-symbols-outlined">leaderboard</span> 歷代排行榜總計（單位：定了幾天）</h2>
+                <p style="font-size:13.5px; color:var(--ink-soft); margin-top:0; margin-bottom:14px;">精準統計實際訂購天數（同日多人點餐不重複灌水），並自動排除誤混入餐點欄位的餐廳名稱。</p>
                 <div style="display:flex; gap:10px; margin-bottom:16px;">
                     <button class="btn btn-primary" id="btnRankItemsAdmin" style="margin:0; flex:1;" onclick="switchRankAdmin('items')">熱門餐點</button>
                     <button class="btn btn-outline" id="btnRankRestsAdmin" style="margin:0; flex:1;" onclick="switchRankAdmin('rests')">人氣餐廳</button>
@@ -446,9 +616,9 @@
         <!-- ==================== 8. 雲端菜單管理庫 ==================== -->
         <div id="page-menu-editor" class="admin-page">
             <div class="card">
-                <h2><span class="material-symbols-outlined">restaurant</span> 雲端菜單管理庫 (v3.0.0 精準掛載／排除＋暫不開放開關)</h2>
+                <h2><span class="material-symbols-outlined">restaurant</span> 雲端菜單管理庫 (精準掛載／排除＋暫不開放開關)</h2>
                 <p style="color:var(--ink-soft); font-size:14px; margin-top:0; line-height:1.6;">
-                    完整相容過往所有餐廳設定。整類套用模組後，可直接點擊單一品項上的藍色標籤將該品項「排除（紅色虛線刪除線）」；點擊品項右側「開放供應／暫不開放」可保留品項但讓前台反灰無法選擇。
+                    完整相容過往所有餐廳設定。整類套用模組後，可直接點擊單一品項上的藍色標籤將該品項「排除（紅色虛線刪除線）」；點擊品項右側「開放供應／暫不開放」可保留品項但讓前台反灰無法選擇；儲存時會自動檢查空白品項與負數價格。
                 </p>
 
                 <div style="background:var(--surface-subtle); padding:14px; border-radius:12px; border:1px solid var(--border); margin-bottom:18px; display:flex; gap:10px; flex-wrap:wrap;">
@@ -460,7 +630,7 @@
                 <div id="menuEditorWorkspace" style="display:none;">
                     <div style="display:flex; gap:10px; align-items:flex-end; margin-bottom:20px; flex-wrap:wrap;">
                         <div style="flex:1; min-width:220px;">
-                            <label style="font-size:13px; font-weight:700; color:var(--ink-soft); display:block; margin-bottom:4px;">🍽️ 餐廳名稱：</label>
+                            <label style="font-size:13px; font-weight:700; color:var(--ink-soft); display:block; margin-bottom:4px;">餐廳名稱：</label>
                             <input type="text" id="menuRestName" maxlength="80" placeholder="輸入餐廳名稱" style="font-weight:800; font-size:17px; margin:0; border:1.5px solid var(--ink);">
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -504,7 +674,7 @@
                     <button class="btn btn-secondary btn-full" style="border-style:dashed; margin-bottom:18px;" onclick="addCategoryCard()">+ 新增手動分類</button>
                     <hr style="border:0; border-top:1px solid var(--border); margin-bottom:16px;">
                     <div style="display:flex; gap:12px; flex-wrap:wrap;">
-                        <button class="btn btn-primary" id="btnSaveMenuBottom" style="flex:2; font-size:15.5px; padding:15px;" onclick="saveMenuToCloud()">💾 儲存並發布至雲端</button>
+                        <button class="btn btn-primary" id="btnSaveMenuBottom" style="flex:2; font-size:15.5px; padding:15px;" onclick="saveMenuToCloud()">儲存並發布至雲端</button>
                         <button class="btn btn-danger" style="flex:1;" onclick="deleteMenuFromCloud()"><span class="material-symbols-outlined">delete_forever</span> 永久刪除餐廳</button>
                     </div>
                 </div>
@@ -608,23 +778,34 @@
             </div>
         </div>
 
-        <!-- ==================== 13. 網頁更新紀錄（v2.0.0 ~ v3.0.0 完整保留） ==================== -->
+        <!-- ==================== 13. 網頁更新紀錄（v2.0.0 ~ v3.1.0 完整保留） ==================== -->
         <div id="page-updateLog" class="admin-page">
             <div class="card">
                 <h2><span class="material-symbols-outlined">update</span> 網頁更新紀錄</h2>
                 <div style="margin-top:12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
-                        <h3 style="margin:0; font-size:16px;">v3.0.0 極簡精品改版、PWA 雙 App 化與全方位核心升級 <span style="background:var(--danger);color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;">最新</span></h3>
+                        <h3 style="margin:0; font-size:16px;">v3.1.0 模組化分頁重整、緊湊總表、每週排程通知與精品主題升級 <span style="background:var(--danger);color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;">最新</span></h3>
                         <span style="font-size:13px; color:var(--ink-muted);">2026-12</span>
                     </div>
                     <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                        <li>🚨 <strong>危機處理備案重做：</strong> 後台像前台一樣選餐與客製化，並於送出前開啟「最終確認名單」，一目了然處理現場口頭退出與臨時加入、即時試算補退差額。</li>
-                        <li>📊 <strong>點餐總表階層合併：</strong> 相同主品項合併計算總份數，下方縮排列出各客製化明細與份數，同步套用至校方／店家純文字複製。</li>
-                        <li>🎛️ <strong>單品模組排除與暫不開放開關：</strong> 支援於整類套用模組時單獨排除特定品項（避免麵類出現加飯）；並新增品項「暫不開放」狀態，保留菜單但前台反灰鎖定。</li>
-                        <li>💾 <strong>資料匯出與系統快照備份：</strong> 新增單日／區間 <code>.csv</code>、<code>.txt</code> 匯出與 <code>.json</code> 完整系統快照備份及災難還原。</li>
-                        <li>⚡ <strong>前台一鍵帶入上次點法：</strong> 依座號與餐廳自動記憶點法，自動過濾暫不開放品項並套用最新價格。</li>
-                        <li>📱 <strong>PWA 桌面 App 與模組化架構：</strong> 拆分為獨立 CSS / JS 模組，提供前後台獨立 App 安裝引導、Network-First 防舊快取、斷網提示與安全區適配。</li>
-                        <li>🛡️ <strong>資安防護強化：</strong> 登入防爆破 60 秒冷卻鎖定、防 XSS 純文字安全渲染、依雲端菜單重新算價與防連點保護。</li>
+                        <li><strong>主控台模組化自由切換：</strong> 將排程設定、訂單看板、合併總表與危機備案改為獨立分頁，畫面更乾淨且免長距離上下捲動。</li>
+                        <li><strong>點餐總表雙模式與底部「共幾份」：</strong> 新增「一目了然緊湊總覽」方便電話叫餐一眼看完，並於總表與純文字複製底部醒目標示總份數。</li>
+                        <li><strong>帳務效率大幅升級：</strong> 新增全部／尚未繳清／溢繳待退／已結清一鍵篩選、即時待收應退彙整條、一鍵複製班群催繳名單，以及改單／退補四欄差額明細。</li>
+                        <li><strong>每週課表循環與單日通知開關：</strong> 支援週一至週五批次排程、一鍵複製上週排程、空白上課日提醒與各日未訂餐通知開關。</li>
+                        <li><strong>推薦菜單接收站與「定了幾天」排行：</strong> 獨立接收學生推薦菜單提案，支援微調後一鍵發布至雲端菜單庫；歷代排行榜修復餐廳誤算並統一以「定了幾天」統計。</li>
+                        <li><strong>四款風格主題與柔和 217 桌面圖示：</strong> 保留 9 款背景並新增極簡精品／暖陽手作／青檸清爽／深夜靜謐主題，全面重塑前後台桌面 App 圖示美感。</li>
+                    </ul>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
+                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v3.0.0 極簡精品改版、PWA 雙 App 化與全方位核心升級</h3>
+                        <span style="font-size:13px; color:var(--ink-muted);">2026-12</span>
+                    </div>
+                    <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
+                        <li><strong>危機處理備案重做：</strong> 後台像前台一樣選餐與客製化，並於送出前開啟「最終確認名單」，處理現場口頭退出與臨時加入、即時試算補退差額。</li>
+                        <li><strong>點餐總表階層合併：</strong> 相同主品項合併計算總份數，下方縮排列出各客製化明細與份數。</li>
+                        <li><strong>單品模組排除與暫不開放開關：</strong> 支援整類套用模組時單獨排除特定品項；新增品項「暫不開放」狀態。</li>
+                        <li><strong>資料匯出與系統快照備份：</strong> 新增單日／區間 <code>.csv</code>、<code>.txt</code> 匯出與 <code>.json</code> 完整系統快照備份及災難還原。</li>
+                        <li><strong>資安防護強化：</strong> 登入防爆破 60 秒冷卻鎖定、防 XSS 純文字安全渲染、依雲端菜單重新算價與防連點保護。</li>
                     </ul>
 
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
@@ -632,87 +813,25 @@
                         <span style="font-size:13px; color:var(--ink-muted);">2026-10</span>
                     </div>
                     <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                        <li>🎯 <strong>零語法客製化模組庫：</strong> 一鍵新增常用範本，支援勾選套用並自動轉換保留舊餐廳客製化設定。</li>
-                        <li>📥 <strong>智慧貼上與檔案上傳：</strong> 支援直接上傳 <code>.txt</code> / <code>.csv</code> 檔案或貼上文字匯入菜單。</li>
-                        <li>🔔 <strong>系統通知與歷史實付修正：</strong> 支援修改歷史訂單已付金額與完整單日清除功能。</li>
+                        <li><strong>零語法客製化模組庫：</strong> 一鍵新增常用範本，支援勾選套用並自動轉換保留舊餐廳客製化設定。</li>
+                        <li><strong>智慧貼上與檔案上傳：</strong> 支援直接上傳 <code>.txt</code> / <code>.csv</code> 檔案或貼上文字匯入菜單。</li>
                     </ul>
 
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
-                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v2.6.5 帳務引擎再進化與 Teacher 帳號開通</h3>
+                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v2.6.0 - v2.6.5 帳務引擎進化、Teacher 帳號與無痛修改</h3>
                         <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
                     </div>
                     <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                        <li>🧮 <strong>帳務報表 100% 同步：</strong> 移除計算歷史退補款的盲點條件，確保前後台餘額完全一致。</li>
-                        <li>🧑‍🏫 <strong>Teacher 帳號開通：</strong> 擴充 99 號為 <code>teacher</code> 專屬帳號。</li>
+                        <li><strong>帳務報表 100% 同步：</strong> 前後台餘額與事後退補款項完全一致，新增 <code>teacher</code> 專屬帳號。</li>
+                        <li><strong>看板排序與圖形化編輯器：</strong> 支援座號排序、五星評分系統、後台作廢自動生成退款紀錄與 3 款紋理背景。</li>
                     </ul>
 
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
-                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v2.6.4 菜單批次匯入與看板排序優化</h3>
+                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v2.0.0 - v2.5.2 系統創立、雲端菜單與大數據演進</h3>
                         <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
                     </div>
                     <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                        <li>📄 <strong>菜單文字批次匯入：</strong> 雲端菜單庫新增文字批次匯入功能。</li>
-                        <li>🔄 <strong>即時看板號碼排序：</strong> 支援切換依據座號排序 (小到大)。</li>
-                        <li>🛠️ <strong>客製化強制選取修復：</strong> 自動為非必選單選群組補上「預設(無)」。</li>
-                    </ul>
-
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
-                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v2.6.3 即時看板帳務動態同步</h3>
-                        <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
-                    </div>
-                    <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                        <li>🔄 <strong>看板帳務即時連動：</strong> 自動掃描針對該日訂單的事後退補紀錄並加總計算。</li>
-                        <li>🏷️ <strong>退補款專屬標示：</strong> 含退補紀錄之訂單亮起專屬藍色徽章。</li>
-                    </ul>
-
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
-                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v2.6.2 帳務連動修正與歷史評分相容優化</h3>
-                        <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
-                    </div>
-                    <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                        <li>📊 <strong>帳務連動修正：</strong> 將事後退補款項精準納入目前已收與尚未收取。</li>
-                        <li>⭐ <strong>評分系統讀取修復：</strong> 修復歷史評分格式相容問題。</li>
-                        <li>🔍 <strong>學生狀態查詢精準化：</strong> 正確辨識部分繳費 (差 $X)。</li>
-                    </ul>
-
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
-                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v2.6.1 菜單圖形化編輯器與智慧統計</h3>
-                        <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
-                    </div>
-                    <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                        <li>🛠️ <strong>圖形化菜單編輯器：</strong> 新增客製化選項免寫 HTML。</li>
-                        <li>❌ <strong>後台強制作廢退款：</strong> 看板新增作廢按鈕，已繳費者自動生成退款紀錄。</li>
-                        <li>⭐ <strong>五星評分系統：</strong> 升級為 Google 級 5 星制評分介面。</li>
-                    </ul>
-
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
-                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v2.6.0 前台訂單無痛修改與評分清理大升級</h3>
-                        <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
-                    </div>
-                    <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                        <li>📝 <strong>訂單無痛修改：</strong> 修改訂單可保留原本餐點與客製化選項繼續加減。</li>
-                        <li>🧹 <strong>評分篩選與清理：</strong> 新增餐廳篩選與一鍵刪除目前顯示評分。</li>
-                        <li>🔒 <strong>備案啟動強制鎖定：</strong> 啟動備案時封鎖前台常規點餐。</li>
-                        <li>🎨 <strong>全新紋理背景：</strong> 新增極簡小網格、文青點陣、藍曬大格線。</li>
-                    </ul>
-
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
-                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v2.5.0 - v2.5.2 退補獨立頁面、雙模式看板與危機處理修復</h3>
-                        <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
-                    </div>
-                    <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                        <li>🚑 <strong>危機處理與零號 Bug 修復：</strong> 補回備案連動並修復修改訂單生成 0 號空單問題。</li>
-                        <li>🧾 <strong>退補紀錄獨立與雙模式看板：</strong> 支援卡片／表格切換、後台即時排行榜與溢繳待退紅字提示。</li>
-                    </ul>
-
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
-                        <h3 style="margin:0; font-size:15.5px; color:var(--ink-soft);">v2.0.0 - v2.4.5 系統創立、雲端菜單與大數據演進</h3>
-                        <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
-                    </div>
-                    <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                        <li>🎯 <strong>智慧退補與無條件進位：</strong> 實裝事後退補連動歷史明細，全系統金額採用 <code>Math.ceil()</code>。</li>
-                        <li>🔃 <strong>實體排序與手機自適應：</strong> 菜單管理庫支援上下移按鈕，全站支援手機排版。</li>
-                        <li>☁️ <strong>雲端資料庫與歷史大數據：</strong> 導入 Firebase 雲端同步、個人消費分析圖表、菜單總覽、評分與許願池。</li>
+                        <li><strong>核心架構建立：</strong> 導入 Firebase 雲端同步、事後退補中心、金額無條件進位、卡片／表格雙模式看板與個人歷史大數據。</li>
                     </ul>
                 </div>
             </div>
