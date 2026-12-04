@@ -2,264 +2,166 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111113">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="217點餐">
     <title>217午餐訂購系統</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="./manifest-order.json">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="./shared.css">
     <style>
-        body { font-family: 'Inter', 'Noto Sans TC', sans-serif; background-attachment: fixed; color: #1d1d1f; margin: 0; padding: 0; min-height: 100vh; transition: background 0.3s ease; }
-        body.bg-theme-1 { background: linear-gradient(135deg, #dcebfe 0%, #f1e1ff 100%); }
-        body.bg-theme-2 { background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%); }
-        body.bg-theme-3 { background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%); }
-        body.bg-theme-4 { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); } 
-        body.bg-theme-5 { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); }
-        body.bg-theme-6 { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); }
-        body.bg-theme-7 { background-color: #f8f9fa; background-image: linear-gradient(#e5e5ea 1px, transparent 1px), linear-gradient(90deg, #e5e5ea 1px, transparent 1px); background-size: 20px 20px; } 
-        body.bg-theme-8 { background-color: #ffffff; background-image: radial-gradient(#d2d2d7 1.5px, transparent 1.5px); background-size: 25px 25px; } 
-        body.bg-theme-9 { background-color: #f0f4f8; background-image: linear-gradient(#cce0f5 1px, transparent 1px), linear-gradient(90deg, #cce0f5 1px, transparent 1px); background-size: 30px 30px; } 
-
-        .material-symbols-outlined { vertical-align: middle; margin-right: 4px; font-size: 20px; }
-        
-        .header { background-color: #111; color: white; padding: 15px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #000; box-shadow: 0 2px 10px rgba(0,0,0,0.1); height: 60px; box-sizing: border-box; }
-        .menu-btn { font-size: 26px; background: none; border: none; color: white; cursor: pointer; padding: 0 10px; }
-        .header-title { font-size: 18px; font-weight: 700; flex-grow: 1; text-align: center; letter-spacing: 0.5px; }
-        
-        .breadcrumb { background-color: #eaf4fc; padding: 0 15px; font-size: 14px; display: flex; align-items: center; border-bottom: 1px solid #bce0fd; position: sticky; top: 60px; z-index: 90; overflow-x: auto; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.03); height: 44px; box-sizing: border-box; }
-        .breadcrumb::-webkit-scrollbar { display: none; }
-        .breadcrumb-back { background: none; border: none; color: #0078d4; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 2px; padding: 0; font-size: 14px; font-family: inherit; }
-        .breadcrumb-back:hover { text-decoration: underline; }
-        .breadcrumb a { color: #0078d4; text-decoration: none; cursor: pointer; display: flex; align-items: center; gap: 4px; font-weight: 500; transition: 0.2s; }
-        .breadcrumb a:hover { text-decoration: underline; color: #005a9e; }
-        .breadcrumb .separator { color: #888; font-size: 16px; font-family: sans-serif; margin: 0 6px; }
-        .breadcrumb .current { color: #666; display: flex; align-items: center; gap: 4px; font-weight: 500;}
-
-        .sidebar { position: fixed; top: 0; left: -280px; width: 280px; height: 100%; background: #fff; border-right: 1px solid #e5e5ea; transition: left 0.3s ease; z-index: 1000; display: flex; flex-direction: column; overflow-y: auto; }
-        .sidebar.active { left: 0; }
-        .sidebar-header { background: #fafafa; color: #111; padding: 20px; font-size: 18px; font-weight: 700; border-bottom: 1px solid #e5e5ea; }
-        .account-status { background: #f5f5f7; padding: 15px 20px; font-size: 15px; font-weight: 600; color: #111; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e5ea; }
-        .btn-logout { background: transparent; border: 1px solid #111; color: #111; padding: 4px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 13px; transition: 0.2s; font-family: inherit;}
-        .btn-logout:hover { background: #111; color: #fff; }
-
-        .sidebar-menu { list-style: none; padding: 0; margin: 0; }
-        .sidebar-menu li { border-bottom: 1px solid #f2f2f7; }
-        .sidebar-menu a { display: block; padding: 15px 20px; color: #333; text-decoration: none; font-size: 15px; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
-        .sidebar-menu a:hover { background: #f5f5f7; color: #000; }
-        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(2px); display: none; z-index: 999; }
-        .overlay.active { display: block; }
-
-        .container { max-width: 500px; margin: 0 auto; padding: 15px; }
-        .card { background: white; padding: 24px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.4); box-shadow: 0 8px 30px rgba(0,0,0,0.08); margin-bottom: 20px; }
-        h2 { color: #111; font-size: 18px; border-bottom: 1px solid #e5e5ea; padding-bottom: 12px; margin-top:0; font-weight: 700; display: flex; align-items: center;}
-        
-        .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; cursor: pointer; margin-top: 10px; font-size: 15px; font-weight: 600; font-family: inherit; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-        .btn-primary { background-color: #111; color: #fff; } .btn-primary:hover { background-color: #333; }
-        .btn-secondary { background-color: #f5f5f7; color: #111; border: 1px solid #d2d2d7; } .btn-secondary:hover { background-color: #ebebf0; }
-        .btn-danger { background-color: #fff; color: #111; border: 1px solid #111; } .btn-danger:hover { background-color: #f5f5f7; }
-        .btn-outline { background-color: transparent; color: #111; border: 1px solid #d2d2d7; } .btn-outline:hover { border-color: #111; background: #fafafa; }
-        
-        #menuArea, #customizeArea, #reviewArea, #receiptArea, #planBDashboard, #lockedScreen, #historyModal, #infoCard, #personalHistoryArea, #reviewPageArea, #feedbackPageArea, #menuOverviewArea, #updateLogArea { display: none; }
-        .price-text { color: #111; font-size: 28px; font-weight: 700; margin: 15px 0; }
-        #announcementBanner { display: none; background: #fafafa; border: 1px solid #111; padding: 15px; border-radius: 8px; margin-bottom: 20px; color: #111; }
-        
-        .category-nav { display: flex; overflow-x: auto; white-space: nowrap; gap: 20px; padding: 12px 15px 0 15px; background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(8px); position: sticky; top: 104px; z-index: 85; border-bottom: 1px solid #e5e5ea; margin: -15px -15px 20px -15px; scroll-behavior: smooth; box-shadow: 0 4px 8px rgba(0,0,0,0.06); }
-        .category-nav::-webkit-scrollbar { display: none; } 
-        .cat-tab { color: #888; cursor: pointer; font-weight: 600; font-size: 15px; padding-bottom: 12px; position: relative; transition: color 0.2s; }
-        .cat-tab.active { color: #111; } .cat-tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px; background-color: #111; } 
-        
-        .menu-category { font-size: 20px; font-weight: 700; color: #111; margin: 30px 0 15px 0; padding-bottom: 5px; }
-        .menu-section { scroll-margin-top: 160px; } 
-        
-        .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: #fff; border: 1px solid #e5e5ea; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.01); transition: border-color 0.2s; }
-        .menu-item:hover { border-color: #111; }
-        .item-name { font-size: 15px; font-weight: 600; color: #111; }
-        .item-price { color: #555; font-weight: 500; margin-top: 4px; font-size: 14px;}
-        .qty-controls { display: flex; align-items: center; gap: 12px; }
-        .qty-btn { width: 30px; height: 30px; border-radius: 6px; border: 1px solid #d2d2d7; background: #fafafa; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #111; transition: 0.2s;}
-        .qty-btn.plus { background: #111; color: #fff; border-color: #111; }
-        .qty-display { font-weight: 600; font-size: 15px; min-width: 20px; text-align: center; }
-
-        .cart-fab { position: fixed; bottom: 24px; right: 24px; background: #111; color: white; border-radius: 30px; font-size: 16px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,0.2); cursor: pointer; z-index: 1000; display: none; align-items: stretch; transition: transform 0.2s; overflow: hidden; padding: 0; }
-        .cart-fab-left { display:flex; align-items:center; gap:6px; padding: 16px 12px 16px 20px; background: rgba(255,255,255,0.1); transition: 0.2s; }
-        .cart-fab-left:hover { background: rgba(255,255,255,0.2); }
-        .cart-fab-right { display:flex; align-items:center; gap:4px; padding: 16px 20px 16px 12px; transition: 0.2s; }
-        .cart-fab-right:hover { background: #333; }
-        
-        .opt-section-title { font-size: 13px; color: #666; font-weight: 700; margin: 15px 0 8px; }
-        .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-        .custom-chip { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border: 1px solid #d2d2d7; border-radius: 20px; background: #fff; color: #111; cursor: pointer; transition: all 0.2s; font-size: 14px; font-weight: 500; user-select: none; }
-        .custom-chip input { display: none; }
-        .custom-chip:has(input:checked) { background: #111; color: #fff; border-color: #111; }
-        .custom-chip.exclude { border-style: dashed; }
-        .custom-chip.exclude:has(input:checked) { background: #d32f2f; color: #fff; border-color: #d32f2f; border-style: solid; }
-
-        input[type="text"], input[type="number"], input[type="date"], select, textarea { width: 100%; padding: 14px; box-sizing: border-box; border: 1px solid #d2d2d7; border-radius: 8px; font-size: 15px; font-family: inherit; outline: none; transition: 0.2s;}
-        input:focus, select:focus, textarea:focus { border-color: #111; }
-        
-        #tosModal { display: none; position: fixed; top: 5%; left: 50%; transform: translate(-50%, 0); width: 90%; max-width: 500px; background: white; padding: 25px 24px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); z-index: 2000; border: 1px solid #e5e5ea; max-height: 85vh; overflow-y: auto; }
-        .tos-title { color: #111; border-bottom: 1px solid #e5e5ea; padding-bottom: 12px; margin-top: 0; font-weight: 700; text-align: center; }
-        #systemOverlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(2px); z-index: 1999; }
-        
-        .table-responsive { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; white-space: nowrap; }
-        th, td { border: 1px solid #e5e5ea; padding: 10px; text-align: center; }
-        th { background-color: #fafafa; color: #111; font-weight: 600; }
-        
-        .review-label { font-weight:600; color:#111; display:block; margin: 16px 0 6px 0; font-size:15px;}
-        .user-badge { display:inline-block; background:#111; color:white; padding:4px 10px; border-radius:12px; font-size:15px; font-weight:600; margin:0 5px; }
-        .version-badge { display:inline-block; background:#111; color:white; font-size:11px; padding:2px 8px; border-radius:10px; margin-left:auto; }
-
-        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .stat-box { background: #fafafa; padding: 15px; border-radius: 12px; text-align: center; border: 1px solid #e5e5ea; box-shadow: 0 2px 5px rgba(0,0,0,0.02);}
-        .stat-value { font-size: 22px; font-weight: 700; margin-top: 6px; color: #111; }
-
-        #loginPage { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; width: 100%; padding: 20px; box-sizing: border-box; }
-        .ig-form { width: 100%; max-width: 350px; display: flex; flex-direction: column; gap: 12px; background: white; padding: 40px 30px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); border: 1px solid rgba(255,255,255,0.5); }
-        .ig-title { font-size: 24px; font-weight: bold; text-align: center; margin-bottom: 24px; color: #111; letter-spacing: 1px;}
-        .ig-input { width: 100%; padding: 14px 16px; border: 1px solid #e5e5ea; border-radius: 12px; font-size: 14px; background-color: #fafafa; outline: none; box-sizing: border-box; font-family: inherit;}
-        .ig-input:focus { border-color: #111; background-color: #fff; }
-        .ig-btn { width: 100%; padding: 14px; background-color: #111; color: white; border: none; border-radius: 24px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 4px; font-family: inherit; transition: 0.2s;}
-        .ig-btn:hover { background-color: #333; }
-        .ig-forgot { text-align: center; margin-top: 20px; font-size: 14px; color: #555; cursor: pointer; font-weight: 500; transition: 0.2s; }
-        
-        #mainApp { display: none; }
-        
-        .star-rating { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 5px; }
-        .star-rating input { display: none; }
-        .star-rating label { color: #d2d2d7; font-size: 30px; cursor: pointer; transition: color 0.2s; }
-        .star-rating label:hover, .star-rating label:hover ~ label, .star-rating input:checked ~ label { color: #fbc02d; }
+        .order-view { display: none; }
+        .review-label { font-weight: 700; color: var(--ink); display: block; margin: 14px 0 6px 0; font-size: 14.5px; }
+        .cash-hint {
+            background: var(--warning-bg);
+            border: 1px solid var(--warning-border);
+            color: var(--warning);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            line-height: 1.5;
+        }
     </style>
 </head>
 <body class="bg-theme-4">
 
-<!-- 背景選擇 Modal -->
-<div id="bgSelectorModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:2000; align-items:center; justify-content:center;">
-    <div class="card" style="width:90%; max-width:400px; padding:20px;">
-        <h2 style="margin-top:0; border-bottom:1px solid #e5e5ea; padding-bottom:10px;"><span class="material-symbols-outlined">palette</span> 個性化背景選擇</h2>
-        <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:15px; justify-content:center;">
-            <div onclick="changeBg('bg-theme-1')" style="width:60px; height:60px; border-radius:10px; cursor:pointer; background:linear-gradient(135deg, #dcebfe 0%, #f1e1ff 100%); border:2px solid #ccc; box-shadow:0 2px 5px rgba(0,0,0,0.1);"></div>
-            <div onclick="changeBg('bg-theme-2')" style="width:60px; height:60px; border-radius:10px; cursor:pointer; background:linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%); border:2px solid #ccc; box-shadow:0 2px 5px rgba(0,0,0,0.1);"></div>
-            <div onclick="changeBg('bg-theme-3')" style="width:60px; height:60px; border-radius:10px; cursor:pointer; background:linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%); border:2px solid #ccc; box-shadow:0 2px 5px rgba(0,0,0,0.1);"></div>
-            <div onclick="changeBg('bg-theme-4')" style="width:60px; height:60px; border-radius:10px; cursor:pointer; background:linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); border:2px solid #ccc; box-shadow:0 2px 5px rgba(0,0,0,0.1);"></div>
-            <div onclick="changeBg('bg-theme-5')" style="width:60px; height:60px; border-radius:10px; cursor:pointer; background:linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border:2px solid #ccc; box-shadow:0 2px 5px rgba(0,0,0,0.1);"></div>
-            <div onclick="changeBg('bg-theme-6')" style="width:60px; height:60px; border-radius:10px; cursor:pointer; background:linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border:2px solid #ccc; box-shadow:0 2px 5px rgba(0,0,0,0.1);"></div>
-            <div onclick="changeBg('bg-theme-7')" style="width:60px; height:60px; border-radius:10px; cursor:pointer; background-color: #f8f9fa; background-image: linear-gradient(#e5e5ea 1px, transparent 1px), linear-gradient(90deg, #e5e5ea 1px, transparent 1px); background-size: 15px 15px; border:2px solid #ccc; box-shadow:0 2px 5px rgba(0,0,0,0.1);"></div>
-            <div onclick="changeBg('bg-theme-8')" style="width:60px; height:60px; border-radius:10px; cursor:pointer; background-color: #ffffff; background-image: radial-gradient(#d2d2d7 1.5px, transparent 1.5px); background-size: 15px 15px; border:2px solid #ccc; box-shadow:0 2px 5px rgba(0,0,0,0.1);"></div>
-            <div onclick="changeBg('bg-theme-9')" style="width:60px; height:60px; border-radius:10px; cursor:pointer; background-color: #f0f4f8; background-image: linear-gradient(#cce0f5 1px, transparent 1px), linear-gradient(90deg, #cce0f5 1px, transparent 1px); background-size: 20px 20px; border:2px solid #ccc; box-shadow:0 2px 5px rgba(0,0,0,0.1);"></div>
+<!-- 服務條款 Modal -->
+<div id="tosModal" class="modal-backdrop">
+    <div class="modal-card">
+        <h2 style="justify-content:center;"><span class="material-symbols-outlined">gavel</span> 相關校規 &amp; 服務條款</h2>
+        <div id="tosTextContent" style="font-size:14px; line-height:1.8; color:var(--ink-soft);">
+            <p><strong>第一條（同意條款與契約成立）</strong><br>使用者於本系統點擊「確認送出訂單」之同時，即推定已審閱、瞭解並同意遵守本條款，約定委任關係生效。</p>
+            <p><strong>第二條（真實身分與冒用之法律責任）</strong><br>使用者應以本人真實座號登入。倘有無經授權冒用他人座號點餐、取消或輸入不實電磁紀錄致生損害者，負責人得逕行保全存取紀錄移請學務處查處；情節重大者，依法追究刑事責任。</p>
+            <p><strong>第三條（履約義務與損害賠償）</strong><br>契約一經成立，除不可抗力外，訂購人不得無故拒絕受領或拒付價金。惡意棄單者應負損害賠償責任。</p>
+            <p><strong>第四條（免責事由與帳務確認）</strong><br>因設備故障致資料滅失，負責人不負賠償責任。帳務結算概以負責人實際收受現金為唯一認定標準。</p>
+            <p><strong>第五條（緊急處置權）</strong><br>遇店家無法履約時，負責人得逕行啟動備案或撤銷訂單，價金差額依多退少補處理，訂購人不得異議。</p>
+            <hr style="border:0; border-top:1px solid var(--border); margin:14px 0;">
+            <p><strong><span class="material-symbols-outlined">assignment</span> 學校午餐規定</strong><br>詳見校網公告：<br><a href="https://www.hchs.hc.edu.tw/ischool/publish_page/25/?cid=754" target="_blank" rel="noopener noreferrer" style="color:var(--accent); word-break:break-all; font-weight:600;">點擊前往新竹高中校網查看</a></p>
         </div>
-        <button class="btn btn-secondary" style="width:100%; margin-top:25px;" onclick="closeBgSelector()">完成並關閉</button>
+        <button class="btn btn-primary btn-full" style="margin-top:16px;" onclick="agreeToS()">我已詳閱並同意</button>
     </div>
 </div>
 
-<div id="loginPage">
+<!-- 登入頁 -->
+<div id="loginPage" style="display:none;">
     <div class="ig-form">
-        <div class="ig-title">217午餐訂購系統</div>
-        <input type="text" id="loginAccount" class="ig-input" placeholder="帳號 (例如: 21701) 或輸入 teacher">
-        <input type="password" id="loginPassword" class="ig-input" placeholder="密碼">
-        <button class="ig-btn" onclick="doLogin()">登入</button>
+        <div class="login-brand-mark">217</div>
+        <div class="ig-title">217 午餐訂購系統</div>
+        <div class="ig-subtitle">請使用本人座號帳號或 teacher 登入</div>
+        <div id="frontendLockoutBox" class="login-lockout-box"></div>
+        <input type="text" id="loginAccount" class="ig-input" maxlength="32" autocomplete="username" placeholder="帳號 (例如: 21701) 或輸入 teacher">
+        <input type="password" id="loginPassword" class="ig-input" maxlength="32" autocomplete="current-password" placeholder="密碼">
+        <button id="frontendLoginBtn" class="ig-btn" onclick="doLogin()">登入</button>
         <div class="ig-forgot" onclick="alert('忘記密碼？請直接聯絡負責人處理！')">忘記密碼？</div>
+        <div class="security-footnote">
+            <span class="material-symbols-outlined" style="font-size:15px;margin:0;">verified_user</span>
+            <span>防暴力猜測冷卻與操作稽核保護中</span>
+        </div>
     </div>
 </div>
 
-<div id="mainApp">
+<!-- 主系統介面 -->
+<div id="mainApp" style="display:none;">
     <div class="header">
-        <button class="menu-btn" onclick="toggleMenu()"><span class="material-symbols-outlined">menu</span></button>
-        <div class="header-title">217午餐訂購系統</div>
-        <div style="width: 44px;"></div>
+        <button class="menu-btn" onclick="toggleMenu()" aria-label="選單"><span class="material-symbols-outlined">menu</span></button>
+        <div class="header-title">217 午餐訂購系統</div>
+        <button class="header-action-btn" onclick="triggerAppSync()" title="立即同步最新資料" aria-label="同步"><span class="material-symbols-outlined">refresh</span></button>
     </div>
 
     <div id="breadcrumbBar" class="breadcrumb" style="display:none;">
-        <button class="breadcrumb-back" onclick="goBackStep()"><span class="material-symbols-outlined" style="font-size: 16px;">arrow_back_ios_new</span> 返回</button>
-        <div style="border-left: 2px solid #bce0fd; height: 18px; margin: 0 10px;"></div>
+        <button class="breadcrumb-back" onclick="goBackStep()"><span class="material-symbols-outlined" style="font-size:15px;margin:0;">arrow_back_ios_new</span> 返回</button>
+        <div style="border-left:1.5px solid var(--border-strong); height:16px; margin:0 10px;"></div>
         <div id="breadcrumbLinks" style="display:flex; align-items:center;"></div>
     </div>
 
     <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
     <div class="sidebar" id="sidebar">
-        <div class="sidebar-header">系統選單</div>
+        <div class="sidebar-header">
+            <span>系統選單</span>
+            <span class="version-badge">v3.0.0</span>
+        </div>
         <div class="account-status">
             <div style="display:flex; align-items:center;"><span class="material-symbols-outlined" style="margin-right:6px;">account_circle</span> <span id="sidebarLoggedId">尚未登入</span></div>
             <button class="btn-logout" onclick="logout()">登出</button>
         </div>
-        
+
         <ul class="sidebar-menu">
             <li><a href="javascript:void(0)" onclick="resumeOrderFlow(); toggleMenu();"><span class="material-symbols-outlined">restaurant_menu</span> 進行點餐 / 首頁</a></li>
             <li><a href="javascript:void(0)" onclick="showMenuOverview(); toggleMenu();"><span class="material-symbols-outlined">menu_book</span> 菜單總覽</a></li>
             <li><a href="javascript:void(0)" onclick="showHistoryRank(); toggleMenu();"><span class="material-symbols-outlined">leaderboard</span> 歷代熱門排行榜</a></li>
             <li><a href="javascript:void(0)" onclick="showReviewPage(); toggleMenu();"><span class="material-symbols-outlined">star</span> 餐點評分</a></li>
-            <li><a href="javascript:void(0)" onclick="showFeedbackPage(); toggleMenu();"><span class="material-symbols-outlined">forum</span> 意見反應 & 許願池</a></li>
-            <li><a href="javascript:void(0)" onclick="showUpdateLog(); toggleMenu();"><span class="material-symbols-outlined">update</span> 網頁更新紀錄 <span class="version-badge">v2.7.0</span></a></li>
-            <li><a href="javascript:void(0)" onclick="showInfoPage('相關校規 & 服務條款', document.getElementById('tosTextContent').innerHTML); toggleMenu();"><span class="material-symbols-outlined">gavel</span> 相關校規 & 服務條款</a></li>
+            <li><a href="javascript:void(0)" onclick="showFeedbackPage(); toggleMenu();"><span class="material-symbols-outlined">forum</span> 意見反應 &amp; 許願池</a></li>
+            <li><a href="javascript:void(0)" onclick="showUpdateLog(); toggleMenu();"><span class="material-symbols-outlined">update</span> 網頁更新紀錄 <span class="version-badge">v3.0.0</span></a></li>
+            <li><a href="javascript:void(0)" onclick="showInfoPage('相關校規 &amp; 服務條款', document.getElementById('tosTextContent').innerHTML); toggleMenu();"><span class="material-symbols-outlined">gavel</span> 相關校規 &amp; 服務條款</a></li>
             <li><a href="javascript:void(0)" onclick="showFaqPage(); toggleMenu();"><span class="material-symbols-outlined">help</span> 常見問題 (FAQ)</a></li>
             <li><a href="javascript:void(0)" onclick="showAboutPage(); toggleMenu();"><span class="material-symbols-outlined">info</span> 關於本站</a></li>
             <li><a href="javascript:void(0)" onclick="showBgSelector(); toggleMenu();"><span class="material-symbols-outlined">palette</span> 個性化背景選擇</a></li>
         </ul>
     </div>
 
-    <div id="systemOverlay"></div>
-
-    <div id="tosModal">
-        <h2 class="tos-title"><span class="material-symbols-outlined">gavel</span> 相關校規 & 服務條款</h2>
-        <div class="tos-text" id="tosTextContent">
-            <p><strong>第一條（同意條款與契約成立）</strong><br>使用者於本系統點擊「確認送出訂單」之同時，即推定已審閱、瞭解並同意遵守本條款，約定委任關係生效。</p>
-            <p><strong>第二條（真實身分與冒用之法律責任）</strong><br>使用者應以本人真實座號登入。倘有無經授權冒用他人座號點餐、取消或輸入不實電磁紀錄致生損害者，負責人得逕行保全存取紀錄移請學務處查處；情節重大者，依法追究刑事責任。</p>
-            <p><strong>第三條（履約義務與損害賠償）</strong><br>契約一經成立，除不可抗力外，訂購人不得無故拒絕受領或拒付價金。惡意棄單者應負損害賠償責任。</p>
-            <p><strong>第四條（免責事由與帳務確認）</strong><br>因設備故障致資料滅失，負責人不負賠償責任。帳務結算概以負責人實際收受現金為唯一認定標準。</p>
-            <p><strong>第五條（緊急處置權）</strong><br>遇店家無法履約時，負責人得逕行啟動備案或撤銷訂單，價金差額依多退少補處理，訂購人不得異議。</p>
-            <hr style="border: 0; border-top: 1px solid #e5e5ea; margin: 15px 0;">
-            <p><strong><span class="material-symbols-outlined">assignment</span> 學校午餐規定</strong><br>詳見校網公告：<br><a href="https://www.hchs.hc.edu.tw/ischool/publish_page/25/?cid=754" target="_blank" style="color: #111; word-break: break-all; font-weight:600;">點擊前往新竹高中校網查看</a></p>
-        </div>
-        <button class="btn btn-primary" style="width:100%; margin-top:15px;" onclick="agreeToS()">我已詳閱並同意</button>
-    </div>
-
     <div class="container">
+        <div id="pwaInstallBanner"></div>
+
         <div id="announcementBanner">
-            <h3 style="margin-top:0; display:flex; align-items:center;"><span class="material-symbols-outlined">campaign</span> 負責人緊急廣播</h3>
-            <p id="announcementMsg" style="font-weight:600; line-height: 1.6;"></p>
+            <h3 style="margin:0 0 6px 0; font-size:15.5px; color:var(--danger); display:flex; align-items:center;"><span class="material-symbols-outlined">campaign</span> 負責人緊急廣播</h3>
+            <p id="announcementMsg" style="font-weight:600; font-size:14.5px; margin:0; line-height:1.6;"></p>
         </div>
 
-        <div class="card" id="menuOverviewArea">
+        <!-- 1. 菜單總覽 -->
+        <div class="card order-view" id="menuOverviewArea">
             <h2><span class="material-symbols-outlined">menu_book</span> 菜單總覽 (檢視模式)</h2>
-            <select id="mo_restaurantSelect" onchange="renderMenuOverview(this.value)" style="margin-bottom:15px;"></select>
-            <div id="mo_menuContainer" style="background:#fafafa; border:1px solid #e5e5ea; border-radius:12px; padding:15px; font-size:15px; line-height:1.8;"></div>
-            <button class="btn btn-secondary" style="margin-top:20px;" onclick="gotoHome()">返回首頁</button>
+            <select id="mo_restaurantSelect" onchange="renderMenuOverview(this.value)" style="margin-bottom:14px;"></select>
+            <div id="mo_menuContainer" style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:12px; padding:14px; font-size:14.5px; line-height:1.8;"></div>
+            <button class="btn btn-secondary btn-full" style="margin-top:18px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <div class="card" id="infoCard">
+        <!-- 2. 資訊與說明頁 (條款/FAQ/關於) -->
+        <div class="card order-view" id="infoCard">
             <h2 id="infoTitle">標題</h2>
-            <div id="infoContent" style="font-size: 15px; line-height: 1.8; color: #333;">內容</div>
-            <button class="btn btn-primary" style="margin-top: 25px;" onclick="gotoHome()"><span class="material-symbols-outlined">arrow_back</span> 返回首頁</button>
+            <div id="infoContent" style="font-size:14.5px; line-height:1.8; color:var(--ink-soft);">內容</div>
+            <button class="btn btn-primary btn-full" style="margin-top:22px;" onclick="gotoHome()"><span class="material-symbols-outlined">arrow_back</span> 返回首頁</button>
         </div>
 
-        <div class="card" id="feedbackPageArea">
-            <h2><span class="material-symbols-outlined">forum</span> 意見反應 & 許願池</h2>
-            <div style="background:#f5f5f7; padding:15px; border-radius:12px; border:1px solid #e5e5ea; margin-bottom:25px;">
-                <h3 style="margin-top:0; font-size:16px; color:#111; display:flex; align-items:center;"><span class="material-symbols-outlined" style="color:#d32f2f; margin-right:6px;">event_upcoming</span> 接下來幾天想吃甚麼？</h3>
-                <label style="font-size:14px; font-weight:600; display:block; margin:10px 0 5px 0;">希望排程在哪一天：</label>
+        <!-- 3. 意見反應 & 許願池 -->
+        <div class="card order-view" id="feedbackPageArea">
+            <h2><span class="material-symbols-outlined">forum</span> 意見反應 &amp; 許願池</h2>
+            <div style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border); margin-bottom:20px;">
+                <h3 style="margin-top:0; font-size:15.5px; display:flex; align-items:center;"><span class="material-symbols-outlined" style="color:var(--danger); margin-right:6px;">event_upcoming</span> 接下來幾天想吃什麼？</h3>
+                <label style="font-size:13.5px; font-weight:600; display:block; margin:10px 0 5px 0;">希望排程在哪一天：</label>
                 <input type="date" id="wishDate">
-                <label style="font-size:14px; font-weight:600; display:block; margin:10px 0 5px 0;">想吃的餐廳：</label>
+                <label style="font-size:13.5px; font-weight:600; display:block; margin:10px 0 5px 0;">想吃的餐廳：</label>
                 <select id="wishRestaurant"></select>
-                <button class="btn btn-primary" style="margin-top:15px;" onclick="submitWish()">送出許願</button>
+                <button class="btn btn-primary btn-full" id="btnSubmitWish" style="margin-top:12px;" onclick="submitWish()">送出許願</button>
             </div>
-            <div style="border-top:1px solid #e5e5ea; padding-top:20px;">
-                <h3 style="margin-top:0; font-size:16px; color:#111; display:flex; align-items:center;"><span class="material-symbols-outlined" style="margin-right:6px;">edit_note</span> 其他意見與回饋</h3>
-                <textarea id="fbContent" rows="4" placeholder="想增加甚麼功能？或對系統有甚麼建議？"></textarea>
-                <button class="btn btn-outline" style="margin-top:15px;" onclick="submitFeedback()">傳送意見</button>
+            <div style="border-top:1px solid var(--border); padding-top:18px;">
+                <h3 style="margin-top:0; font-size:15.5px; display:flex; align-items:center;"><span class="material-symbols-outlined" style="margin-right:6px;">edit_note</span> 其他意見與回饋</h3>
+                <textarea id="fbContent" rows="4" maxlength="1000" placeholder="想增加什麼功能？或對系統有什麼建議？"></textarea>
+                <button class="btn btn-outline btn-full" id="btnSubmitFb" style="margin-top:10px;" onclick="submitFeedback()">傳送意見</button>
             </div>
-            <button class="btn btn-secondary" style="margin-top:15px;" onclick="gotoHome()">返回首頁</button>
+            <button class="btn btn-secondary btn-full" style="margin-top:14px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <div class="card" id="reviewPageArea">
+        <!-- 4. 餐點評分 -->
+        <div class="card order-view" id="reviewPageArea">
             <h2><span class="material-symbols-outlined">star</span> 餐點評分</h2>
-            <button class="btn btn-outline" style="margin-top:5px;" onclick="fetchOrdersForReview()"><span class="material-symbols-outlined">search</span> 查詢我的近期餐點</button>
+            <button class="btn btn-outline btn-full" style="margin-top:4px;" onclick="fetchOrdersForReview()"><span class="material-symbols-outlined">search</span> 查詢我的近期餐點</button>
             <div id="reviewedOrdersLog"></div>
-            <div id="reviewFormBlock" style="display:none; margin-top:20px; border-top:1px solid #e5e5ea; padding-top:15px;">
+            <div id="reviewFormBlock" style="display:none; margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
                 <label class="review-label">1. 選擇歷史餐點：</label>
-                <select id="rvOrderSelect" style="margin-bottom:20px;"></select>
-                
-                <div style="background:#fafafa; border:1px solid #e5e5ea; padding:15px; border-radius:8px; margin-bottom:15px;">
-                    <label class="review-label" style="margin-top:0;">2. 餐點滿意度 (好吃嗎？)</label>
-                    <div class="star-rating" id="starGroup1">
+                <select id="rvOrderSelect" style="margin-bottom:16px;"></select>
+
+                <div style="background:var(--surface-subtle); border:1px solid var(--border); padding:16px; border-radius:12px; margin-bottom:14px;">
+                    <label class="review-label" style="margin-top:0;">2. 餐點滿意度（好吃嗎？）</label>
+                    <div class="star-rating">
                         <input type="radio" id="s1_5" name="rate1" value="5"><label for="s1_5">★</label>
                         <input type="radio" id="s1_4" name="rate1" value="4"><label for="s1_4">★</label>
                         <input type="radio" id="s1_3" name="rate1" value="3"><label for="s1_3">★</label>
@@ -268,7 +170,7 @@
                     </div>
 
                     <label class="review-label">3. 送餐速度</label>
-                    <div class="star-rating" id="starGroup2">
+                    <div class="star-rating">
                         <input type="radio" id="s2_5" name="rate2" value="5"><label for="s2_5">★</label>
                         <input type="radio" id="s2_4" name="rate2" value="4"><label for="s2_4">★</label>
                         <input type="radio" id="s2_3" name="rate2" value="3"><label for="s2_3">★</label>
@@ -276,8 +178,8 @@
                         <input type="radio" id="s2_1" name="rate2" value="1"><label for="s2_1">★</label>
                     </div>
 
-                    <label class="review-label">4. 價格滿意度 (CP值高嗎？)</label>
-                    <div class="star-rating" id="starGroup3">
+                    <label class="review-label">4. 價格滿意度（CP 值高嗎？）</label>
+                    <div class="star-rating">
                         <input type="radio" id="s3_5" name="rate3" value="5"><label for="s3_5">★</label>
                         <input type="radio" id="s3_4" name="rate3" value="4"><label for="s3_4">★</label>
                         <input type="radio" id="s3_3" name="rate3" value="3"><label for="s3_3">★</label>
@@ -286,7 +188,7 @@
                     </div>
 
                     <label class="review-label">5. 整體推薦度</label>
-                    <div class="star-rating" id="starGroup4">
+                    <div class="star-rating">
                         <input type="radio" id="s4_5" name="rate4" value="5"><label for="s4_5">★</label>
                         <input type="radio" id="s4_4" name="rate4" value="4"><label for="s4_4">★</label>
                         <input type="radio" id="s4_3" name="rate4" value="3"><label for="s4_3">★</label>
@@ -295,248 +197,164 @@
                     </div>
                 </div>
 
-                <label class="review-label">6. 留言建議：</label><textarea id="rvComment" rows="3"></textarea>
-                <button class="btn btn-primary" style="margin-top:20px;" onclick="submitMealReview()">送出評分</button>
+                <label class="review-label">6. 留言建議：</label>
+                <textarea id="rvComment" rows="3" maxlength="500" placeholder="寫下你對這家店的感想或建議..."></textarea>
+                <button class="btn btn-primary btn-full" id="btnSubmitReview" style="margin-top:16px;" onclick="submitMealReview()">送出評分</button>
             </div>
-            <button class="btn btn-secondary" style="margin-top:20px;" onclick="gotoHome()">返回首頁</button>
+            <button class="btn btn-secondary btn-full" style="margin-top:16px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <div class="card" id="planBDashboard" style="border: 2px solid #111; background: #fafafa;">
-            <h2 style="justify-content:center; border:none; margin-bottom:0;"><span class="material-symbols-outlined">emergency</span> 統一備案名單與補退款</h2>
-            <div style="text-align:center; margin-bottom:15px; font-size:16px;">今日改訂：<strong id="pbMealDisplay"></strong> ($<strong id="pbPriceDisplay"></strong>)</div>
-            <div class="table-responsive"><table style="width:100%; text-align:center; background:white;"><thead><tr><th>座號</th><th>狀態 & 補退款指示</th></tr></thead><tbody id="pbTableBody"><tr><td colspan="2">載入中...</td></tr></tbody></table></div>
-            <div style="display:flex; flex-direction:column; gap:8px; margin-top:15px;">
-                <button class="btn btn-primary" onclick="pbNotifyPaid()">已補差額/繳費，通知負責人</button>
-                <button class="btn btn-outline" onclick="pbOptIn()">額外加入統一定餐</button>
-                <button class="btn btn-danger" onclick="pbOptOut()">取消我的訂單</button>
+        <!-- 5. 備案統一看板 -->
+        <div class="card order-view" id="planBDashboard" style="border:1.5px solid var(--ink);">
+            <h2 style="justify-content:center; border:none; margin-bottom:4px;"><span class="material-symbols-outlined" style="color:var(--danger);">emergency</span> 統一備案名單與補退款</h2>
+            <div style="text-align:center; margin-bottom:14px; font-size:15.5px;">今日改訂：<strong id="pbMealDisplay"></strong>（$<strong id="pbPriceDisplay" class="num"></strong>）</div>
+            <div class="table-responsive">
+                <table>
+                    <thead><tr><th>座號</th><th>狀態 &amp; 補退款指示</th></tr></thead>
+                    <tbody id="pbTableBody"><tr><td colspan="2">載入中...</td></tr></tbody>
+                </table>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:16px;">
+                <button class="btn btn-primary btn-full" onclick="pbNotifyPaid()">已補差額 / 繳費，通知負責人</button>
+                <button class="btn btn-outline btn-full" onclick="pbOptIn()">額外加入統一備案餐</button>
+                <button class="btn btn-danger btn-full" onclick="pbOptOut()">取消我的備案訂單</button>
             </div>
         </div>
 
-        <div id="lockedScreen" class="card" style="text-align:center; padding: 40px 20px;">
-            <span class="material-symbols-outlined" style="font-size:48px; color:#111; margin-bottom:10px; display:block;">lock</span>
-            <h2 style="justify-content:center; border:none; margin-bottom:5px;">目前無法點餐</h2>
-            <p id="lockedReason" style="font-weight:600; color:#555; margin-top:0; line-height:1.6;"></p>
+        <!-- 6. 鎖定畫面（非點餐時段仍可查詢狀態與歷史） -->
+        <div id="lockedScreen" class="card order-view" style="text-align:center; padding:36px 22px;">
+            <span class="material-symbols-outlined" style="font-size:44px; color:var(--ink); margin-bottom:8px; display:block;">lock</span>
+            <h2 style="justify-content:center; border:none; margin-bottom:6px;">目前無法點餐</h2>
+            <p id="lockedReason" style="font-weight:600; color:var(--ink-soft); margin-top:0; line-height:1.6;"></p>
             <div style="display:flex; gap:10px; margin-top:20px;">
                 <button class="btn btn-primary" style="flex:1;" onclick="checkStatusQuick()">當日狀態</button>
                 <button class="btn btn-primary" style="flex:1;" onclick="showMyHistory()">歷史紀錄</button>
             </div>
-            <div style="display:flex; gap:10px; margin-top:10px;">
-                <button class="btn btn-outline" style="flex:1;" onclick="setView('menuOverviewArea')">預覽菜單</button>
-                <button class="btn btn-outline" style="flex:1;" onclick="setView('reviewPageArea')">填寫評分</button>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+                <button class="btn btn-outline" style="flex:1;" onclick="showMenuOverview()">預覽菜單</button>
+                <button class="btn btn-outline" style="flex:1;" onclick="showReviewPage()">填寫評分</button>
             </div>
         </div>
 
-        <!-- 🚀 v2.0.0 ~ v2.7.0 完整無刪減更新紀錄 -->
-        <div class="card" id="updateLogArea">
+        <!-- 7. 網頁更新紀錄 (v2.0.0 ~ v3.0.0 完整保留) -->
+        <div class="card order-view" id="updateLogArea">
             <h2><span class="material-symbols-outlined">update</span> 網頁更新紀錄</h2>
-            <div style="margin-top: 15px;">
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px;">
-                    <h3 style="margin:0; font-size:16px;">v2.7.0 視覺化模組勾選菜單與帳務同步升級 <span style="background:#d32f2f;color:#fff;font-size:11px;padding:2px 6px;border-radius:10px;margin-left:6px;">最新</span></h3>
-                    <span style="font-size:13px; color:#888;">2026-10</span>
+            <div style="margin-top:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
+                    <h3 style="margin:0; font-size:15.5px;">v3.0.0 極簡精品改版、PWA App 化與一鍵帶入上次點法 <span style="background:var(--danger);color:#fff;font-size:11px;padding:2px 7px;border-radius:10px;margin-left:6px;">最新</span></h3>
+                    <span style="font-size:13px; color:var(--ink-muted);">2026-12</span>
                 </div>
-                <ul style="font-size:14px; line-height:1.8; color:#333; padding-left:20px; margin-top:0;">
-                    <li>🎯 <strong>視覺化客製模組雙向相容：</strong> 全面支援後台 v2.7.0 全新「勾選式客製化模組」，同時完整相容舊版菜單設定，新舊菜單皆可順暢點餐。</li>
-                    <li>📥 <strong>後台智慧貼上與檔案匯入：</strong> 後台支援直接上傳 <code>.txt</code> / <code>.csv</code> 檔案與 Excel/Line 批次貼上匯入。</li>
-                    <li>🔄 <strong>當日狀態與歷史帳務同步：</strong> 「當日狀態」與「歷史分析」自動納入後台事後退補紀錄與實收金額修正，前後台餘額 100% 一致。</li>
+                <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
+                    <li>⚡ <strong>一鍵帶入上次點法：</strong> 依座號與餐廳記憶上次的品項與客製化勾選，自動跳過暫不開放品項並套用最新價格。</li>
+                    <li>🚫 <strong>暫不開放品項提示：</strong> 期間限定或售完品項保留顯示但呈反灰鎖定，明確標示「現在不開放此品項」。</li>
+                    <li>📡 <strong>當日訂單即時同步：</strong> 後台更新已付金額或結清狀態時，前台「當日狀態」畫面自動即時更新免手動重整。</li>
+                    <li>📱 <strong>PWA 桌面 App 與防呆：</strong> 支援 iOS / Android 加入主畫面、Network-First 防舊快取、斷網提示與借手機快速切換帳號。</li>
+                    <li>🛡️ <strong>資安防護全面升級：</strong> 登入防爆破 60 秒冷卻鎖定、防 XSS 純文字渲染與送單前依雲端菜單重新核算金額。</li>
                 </ul>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.6.5 帳務引擎進化與 Teacher 帳號開通</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
+                    <h3 style="margin:0; font-size:15px; color:var(--ink-soft);">v2.7.0 視覺化模組勾選菜單與帳務同步升級</h3>
+                    <span style="font-size:13px; color:var(--ink-muted);">2026-10</span>
                 </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>🧮 <strong>帳務餘額 100% 同步：</strong> 前台歷史帳戶計算邏輯升級，保證前台個人餘額與後台班級帳本完全一致。</li>
-                    <li>🧑‍🏫 <strong>Teacher 帳號開通：</strong> 新增 <code>teacher</code> 專屬帳號，老師可登入前台點餐與後台管理。</li>
+                <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
+                    <li>🎯 <strong>視覺化客製模組雙向相容：</strong> 全面支援勾選式客製化模組並相容舊版菜單設定。</li>
+                    <li>🔄 <strong>當日狀態與歷史帳務同步：</strong> 自動納入後台事後退補紀錄與實收金額修正。</li>
                 </ul>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.6.4 菜單批次匯入與防呆優化</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
+                    <h3 style="margin:0; font-size:15px; color:var(--ink-soft);">v2.6.5 帳務引擎進化與 Teacher 帳號開通</h3>
+                    <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
                 </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>📄 <strong>菜單文字批次匯入：</strong> 雲端菜單庫新增「文字批次匯入」功能，支援依照特定格式快速建立大量菜單。</li>
-                    <li>🔄 <strong>即時看板號碼排序：</strong> 訂單即時看板支援切換為「依據座號排序 (小到大)」，方便點收與核對。</li>
-                    <li>🛠️ <strong>客製化強制選取修復：</strong> 系統自動為非必選單選群組補上「預設(無)」的選項。</li>
+                <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
+                    <li>🧮 <strong>帳務餘額 100% 同步：</strong> 前台個人餘額與後台班級帳本完全一致。</li>
+                    <li>🧑‍🏫 <strong>Teacher 帳號開通：</strong> 新增 <code>teacher</code> 專屬帳號。</li>
                 </ul>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.6.3 即時看板帳務動態同步</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
+                    <h3 style="margin:0; font-size:15px; color:var(--ink-soft);">v2.6.0 - v2.6.4 無痛修改、五星評分與非點餐時段解鎖</h3>
+                    <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
                 </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>🔄 <strong>看板帳務即時連動：</strong> 訂單即時看板會跨越時空自動掃描退補紀錄並完美加總計算。</li>
+                <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
+                    <li>🔓 <strong>非點餐時段解鎖：</strong> 超過 11:00 依然可登入查詢當日狀態與歷史分析。</li>
+                    <li>📝 <strong>訂單無痛修改：</strong> 修改訂單可完整保留原餐點與客製化選項繼續加減。</li>
+                    <li>⭐ <strong>五星評分系統：</strong> 進化為 Google 級五顆星直覺點擊評分介面。</li>
+                    <li>🎨 <strong>全新紋理背景：</strong> 新增極簡小網格、文青點陣、藍曬大格線。</li>
                 </ul>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.6.2 帳務連動修正與歷史評分相容優化</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
+                    <h3 style="margin:0; font-size:15px; color:var(--ink-soft);">v2.0.0 - v2.5.2 系統創立、雲端菜單與大數據演進</h3>
+                    <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
                 </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>📊 <strong>帳務連動修正：</strong> 「事後退補款項」精準納入「目前已收」與「尚未收取」中，總金額不再產生落差。</li>
-                    <li>⭐ <strong>評分系統讀取修復：</strong> 修復餐點評分接收站因歷史資料格式不相容導致的讀取問題。</li>
-                    <li>🔍 <strong>學生狀態查詢精準化：</strong> 「學生狀態與紀錄查詢」介面的繳費狀態判定升級，正確辨識「部分繳費 (催繳)」。</li>
+                <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
+                    <li>🛒 <strong>迷你購物車與單品刪除：</strong> 支援右下角上拉購物車與客製化頁單品移除防呆。</li>
+                    <li>☁️ <strong>雲端資料庫與歷史大數據：</strong> 導入 Firebase 雲端同步、個人消費圖表、菜單總覽、評分與許願池。</li>
                 </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.6.1 圖形化客製系統與非訂單時段解鎖</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>🔓 <strong>非點餐時段解鎖：</strong> 即使超過 11:00 或尚未開放點餐，同學依然可以登入系統查詢「當日狀態」與「歷史分析」。</li>
-                    <li>🛠️ <strong>支援全新圖形化選項：</strong> 對接後台「圖形化客製群組」，點餐與保留原選項功能更加精準完美。</li>
-                    <li>⭐ <strong>五星評分系統：</strong> 將原本輸入 1~10 分的機制，全面進化為 Google 級「五顆星 (★)」直覺點擊評分介面。</li>
-                    <li>❌ <strong>後台強制作廢退款：</strong> 負責人可於後台直接作廢特定同學訂單，系統會連動自動產生退款紀錄。</li>
-                    <li>📊 <strong>智慧精準客製化統計：</strong> 後台「點餐總表」全自動解析並標示出同學的客製化選項。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.6.0 前台訂單無痛修改與評分清理大升級</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>📝 <strong>訂單無痛修改：</strong> 前台修改訂單時，不再強制全部清空重選！系統會完整載入你原本點的餐點與客製化選項，讓你可以在原有的基礎上直接加點或刪減。</li>
-                    <li>💰 <strong>繳費防呆標示：</strong> 放大並更名繳費按鈕為「我已繳費了！發送已繳費通知給後台」。</li>
-                    <li>🧹 <strong>評分篩選與清理：</strong> 後台「餐點評分接收站」新增餐廳篩選下拉選單，並支援「一鍵刪除目前顯示評分」。</li>
-                    <li>📋 <strong>完美複製校方表單：</strong> 修復後台「複製校方表單純文字」功能。</li>
-                    <li>🔒 <strong>備案啟動強制鎖定：</strong> 負責人啟動「危機處理備案」時，系統將強制封鎖前台的常規點餐權限。</li>
-                    <li>🎨 <strong>全新紋理背景：</strong> 背景選擇器中新增「極簡小網格、文青點陣、藍曬大格線」三款質感背景供自由切換。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.5.2 危機處理功能修復</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>🚑 <strong>備案機制修復：</strong> 補回備案菜單連動與強制換單廣播核心程式碼，危機處理模組全面恢復運作。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.5.1 前台修改 Bug 徹底修復與後台優化</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>🐞 <strong>零號同學 Bug 斬殺：</strong> 修復前台從查詢頁面直接點擊「修改訂單」時，身分驗證被略過導致系統生成 0 號空單的問題。</li>
-                    <li>💰 <strong>後台溢繳精準顯示：</strong> 訂單即時看板精準偵測「已付大於應付」的狀況，並以醒目紅字顯示「溢繳待退 $金額」。</li>
-                    <li>📈 <strong>後台即時大數據：</strong> 新增後台版「歷代熱門排行榜」，並搭載 Real-time Calculation 動態運算引擎。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.5.0 退補紀錄獨立與看板雙模式切換</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>🧾 <strong>事後退補紀錄獨立頁面：</strong> 將退補紀錄從即時看板中移出，設立專屬管理頁面。</li>
-                    <li>🎛️ <strong>看板雙模式切換：</strong> 訂單即時看板支援「卡片模式」與「表格模式」自由切換。</li>
-                    <li>🎨 <strong>個性化背景選擇：</strong> 新增 6 款低飽和度高質感漸層背景。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.4.5 智慧退補款連動與完美結清</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>🎯 <strong>事後退補邏輯重建：</strong> 功能定位精準調整為「填平歷史欠款與溢繳」，純現金結清不產生額外負債。</li>
-                    <li>🗑️ <strong>迷你購物車單項刪除：</strong> 前台右下角迷你購物車支援點擊 <code>×</code> 直接歸零刪除單一品項。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.4.4 購物車迷你明細與客製化單品刪除</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>🛒 <strong>上拉式購物車明細：</strong> 點擊右下角浮動按鈕左側，即可展開確認目前已選品項與數量。</li>
-                    <li>🗑️ <strong>客製化頁面單品移除：</strong> 進入客製化頁面後可點擊垃圾桶刪除單份餐點（防呆保留至少 1 份）。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.3.0 雲端菜單資料庫實裝</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>☁️ <strong>菜單全面雲端化：</strong> 系統架構大突破！13 家菜單移轉至 Firebase 資料庫，並開放前台直接無痛修改餐點。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.2.0 歷史大數據與個人帳戶</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>📈 <strong>歷史大數據：</strong> 新增圓餅圖與折線圖分析學生的歷史花費趨勢，並建構個人總帳戶餘額機制。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.1.0 菜單總覽與評分系統</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>⭐ <strong>評分與許願池：</strong> 開放同學對歷史訂單進行給分，並能隨時許願想吃的餐廳。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom:8px; margin-bottom:10px; margin-top:25px;">
-                    <h3 style="margin:0; font-size:16px; color:#555;">v2.0.0 系統全新創立</h3>
-                    <span style="font-size:13px; color:#888;">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:#555; padding-left:20px; margin-top:0;">
-                    <li>🚀 <strong>全新出發：</strong> 正式脫離紙本與群組點餐，導入 Firebase 雲端資料庫，建立基礎前台極速點餐架構。</li>
-                </ul>
-
             </div>
-            <button class="btn btn-secondary" style="margin-top:20px;" onclick="gotoHome()">返回首頁</button>
+            <button class="btn btn-secondary btn-full" style="margin-top:18px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <div class="card" id="historyModal">
+        <!-- 8. 歷代排行榜 -->
+        <div class="card order-view" id="historyModal">
             <h2><span class="material-symbols-outlined">leaderboard</span> 歷代排行榜總計</h2>
-            <div style="display:flex; gap:10px; margin-bottom:15px;">
+            <div style="display:flex; gap:10px; margin-bottom:14px;">
                 <button class="btn btn-primary" id="btnRankItems" style="margin:0; flex:1;" onclick="switchRank('items')">熱門餐點</button>
                 <button class="btn btn-outline" id="btnRankRests" style="margin:0; flex:1;" onclick="switchRank('rests')">人氣餐廳</button>
             </div>
-            <div id="rankItemsContent">載入中...</div><div id="rankRestsContent" style="display:none;">載入中...</div>
-            <button class="btn btn-secondary" style="margin-top:20px;" onclick="gotoHome()">返回首頁</button>
+            <div id="rankItemsContent">載入中...</div>
+            <div id="rankRestsContent" style="display:none;">載入中...</div>
+            <button class="btn btn-secondary btn-full" style="margin-top:18px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <div class="card" id="personalHistoryArea">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                <h2 style="border:none; margin:0;"><span class="material-symbols-outlined">history</span> 歷史紀錄與分析</h2>
-                <p style="margin:0; font-weight:600;">座號：<strong id="ph_studentId" style="font-size:18px;"></strong></p>
+        <!-- 9. 個人歷史紀錄與大數據分析 -->
+        <div class="card order-view" id="personalHistoryArea">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <h2 style="border:none; margin:0; padding:0;"><span class="material-symbols-outlined">history</span> 歷史紀錄與分析</h2>
+                <span class="user-badge" id="ph_studentId"></span>
             </div>
-            
-            <h3 style="margin-top:0; border-bottom:1px solid #e5e5ea; padding-bottom:10px; font-size:16px;">詳細訂單明細</h3>
+
+            <h3 style="margin-top:0; border-bottom:1px solid var(--border); padding-bottom:8px; font-size:15px;">詳細訂單明細</h3>
             <div class="table-responsive">
-                <table style="width:100%;">
+                <table>
                     <thead><tr><th>日期</th><th>餐廳/餐點</th><th>交易狀態紀錄</th></tr></thead>
                     <tbody id="ph_tableBody"></tbody>
                 </table>
             </div>
 
-            <div id="analyticsDashboard" style="display:none; margin-top:30px; border-top:2px solid #111; padding-top:25px;">
-                <h3 style="margin-top:0; margin-bottom:15px; font-size:16px;">大數據與帳務分析</h3>
-                <div class="stats-grid" style="margin-bottom:20px;">
-                    <div class="stat-box"><div style="font-size:13px; color:#555; font-weight:600;">本月累積</div><div class="stat-value" id="monthlyTotalSpent">$0</div></div>
-                    <div class="stat-box"><div style="font-size:13px; color:#555; font-weight:600;">每餐均價</div><div class="stat-value" id="avgMealCost">$0</div></div>
-                    <div class="stat-box"><div style="font-size:13px; color:#555; font-weight:600;">最愛吃的一家</div><div class="stat-value" id="favoriteRest" style="font-size:16px;">-</div></div>
-                    <div class="stat-box" style="border: 1px solid #111;"><div style="font-size:13px; color:#111; font-weight:700;">個人總帳戶餘額</div><div class="stat-value" id="personalBalance" style="font-size:18px;">-</div></div>
+            <div id="analyticsDashboard" style="display:none; margin-top:26px; border-top:1.5px solid var(--ink); padding-top:20px;">
+                <h3 style="margin-top:0; margin-bottom:12px; font-size:15.5px;">大數據與帳務分析</h3>
+                <div class="stats-grid" style="margin-bottom:18px;">
+                    <div class="stat-box"><div style="font-size:12.5px; color:var(--ink-soft); font-weight:600;">本月累積</div><div class="stat-value" id="monthlyTotalSpent">$0</div></div>
+                    <div class="stat-box"><div style="font-size:12.5px; color:var(--ink-soft); font-weight:600;">每餐均價</div><div class="stat-value" id="avgMealCost">$0</div></div>
+                    <div class="stat-box"><div style="font-size:12.5px; color:var(--ink-soft); font-weight:600;">最愛吃的一家</div><div class="stat-value" id="favoriteRest" style="font-size:15.5px;">-</div></div>
+                    <div class="stat-box" style="border:1.5px solid var(--ink);"><div style="font-size:12.5px; color:var(--ink); font-weight:700;">個人總帳戶餘額</div><div class="stat-value" id="personalBalance" style="font-size:17px;">-</div></div>
                 </div>
-                <div style="display:flex; flex-wrap:wrap; gap:15px; margin-bottom:10px;">
-                    <div style="flex:1; min-width:200px; background:#fafafa; padding:15px; border-radius:12px; border:1px solid #e5e5ea;">
-                        <h3 style="font-size:14px; margin-top:0; text-align:center;">餐廳比例</h3><canvas id="restaurantPieChart" style="max-height: 200px;"></canvas>
+                <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:10px;">
+                    <div style="flex:1; min-width:200px; background:var(--surface-subtle); padding:14px; border-radius:12px; border:1px solid var(--border);">
+                        <h3 style="font-size:13.5px; margin-top:0; text-align:center;">餐廳比例</h3>
+                        <canvas id="restaurantPieChart" style="max-height:195px;"></canvas>
                     </div>
-                    <div style="flex:1; min-width:200px; background:#fafafa; padding:15px; border-radius:12px; border:1px solid #e5e5ea;">
-                        <h3 style="font-size:14px; margin-top:0; text-align:center;">近期趨勢</h3><canvas id="spendingLineChart" style="max-height: 200px;"></canvas>
+                    <div style="flex:1; min-width:200px; background:var(--surface-subtle); padding:14px; border-radius:12px; border:1px solid var(--border);">
+                        <h3 style="font-size:13.5px; margin-top:0; text-align:center;">近期花費趨勢</h3>
+                        <canvas id="spendingLineChart" style="max-height:195px;"></canvas>
                     </div>
                 </div>
             </div>
-            <button class="btn btn-secondary" style="margin-top:25px;" onclick="gotoHome()">返回首頁</button>
+            <button class="btn btn-secondary btn-full" style="margin-top:20px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <div class="card login-box" id="authArea">
-            <div style="border-bottom: 1px solid #e5e5ea; padding-bottom: 25px; margin-bottom: 25px;">
-                <h2 style="border:none; justify-content:center; margin-bottom:15px;"><span class="material-symbols-outlined">restaurant</span> 我要點餐</h2>
-                <div style="font-size:15px; font-weight:600; color:#111; margin-bottom:15px;">身分認證：<span class="display-user-id user-badge"></span></div>
-                <button class="btn btn-primary" id="enterMenuBtn" onclick="verifyStudent()">點此進入菜單 <span class="material-symbols-outlined" style="font-size:18px;">arrow_forward</span></button>
+        <!-- 10. 首頁入口 (Auth Area) -->
+        <div class="card order-view" id="authArea">
+            <div style="border-bottom:1px solid var(--border); padding-bottom:22px; margin-bottom:22px;">
+                <h2 style="border:none; justify-content:center; margin-bottom:12px;"><span class="material-symbols-outlined">restaurant</span> 我要點餐</h2>
+                <div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+                    <span style="font-size:14.5px; font-weight:600; color:var(--ink-soft);">目前身分：</span>
+                    <span class="display-user-id user-badge"></span>
+                    <button class="btn-logout" onclick="logout()" title="借用手機點餐時，請先切換成自己座號">切換帳號</button>
+                </div>
+                <button class="btn btn-primary btn-full" id="enterMenuBtn" style="padding:15px; font-size:15.5px;" onclick="verifyStudent()">點此進入菜單 <span class="material-symbols-outlined" style="font-size:18px;margin:0;">arrow_forward</span></button>
             </div>
             <div>
-                <h2 style="border:none; justify-content:center; margin-bottom:15px;"><span class="material-symbols-outlined">search</span> 查詢狀態與紀錄</h2>
+                <h2 style="border:none; justify-content:center; margin-bottom:12px;"><span class="material-symbols-outlined">search</span> 查詢狀態與紀錄</h2>
                 <div style="display:flex; gap:10px;">
                     <button class="btn btn-outline" style="flex:1;" onclick="checkStatusQuick()">當日狀態</button>
                     <button class="btn btn-outline" style="flex:1;" onclick="showMyHistory()">歷史紀錄與分析</button>
@@ -544,1212 +362,117 @@
             </div>
         </div>
 
-        <div id="menuArea" style="padding-bottom: 80px;">
+        <!-- 11. 菜單點餐區 -->
+        <div id="menuArea" class="order-view" style="padding-bottom:90px;">
             <div id="categoryNav" class="category-nav"></div>
-            <div style="background-color: #111; color: #fff; padding: 12px; border-radius: 8px; text-align: center; font-weight: 600; margin-bottom: 20px; font-size:15px;">今日餐廳：<span id="displayRestaurant">載入中...</span></div>
+            <div style="background:var(--ink); color:#fff; padding:13px 16px; border-radius:12px; text-align:center; font-weight:700; margin-bottom:14px; font-size:15px;">
+                今日餐廳：<span id="displayRestaurant">載入中...</span>
+            </div>
+
+            <!-- ⚡ 一鍵帶入上次在這家店的點法 -->
+            <div id="repeatOrderBanner" class="repeat-order-banner">
+                <div style="flex:1; min-width:0;">
+                    <div style="font-size:13.5px; font-weight:800; color:var(--ink); display:flex; align-items:center; gap:4px;">
+                        <span class="material-symbols-outlined" style="font-size:18px; color:var(--accent); margin:0;">bolt</span> 上次在這家店的點法
+                    </div>
+                    <div id="repeatOrderPreview" style="font-size:12.5px; color:var(--ink-soft); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+                </div>
+                <button class="btn btn-primary" style="margin:0; padding:9px 14px; font-size:13px; flex-shrink:0;" onclick="applyRepeatLastOrder()">一鍵帶入</button>
+            </div>
+
             <div id="fullMenuContainer"></div>
         </div>
 
-        <div id="miniCartPanel" style="display:none; position:fixed; bottom:85px; right:24px; background:#fff; padding:15px; border-radius:12px; box-shadow:0 4px 15px rgba(0,0,0,0.15); border:1px solid #e5e5ea; z-index:999; max-width:280px; width:calc(100% - 48px); transition: 0.3s;">
-            <div style="font-weight:700; margin-bottom:8px; border-bottom:1px solid #eee; padding-bottom:6px; color:#111; display:flex; justify-content:space-between; align-items:center;">
+        <!-- 迷你購物車與浮動按鈕 -->
+        <div id="miniCartPanel" style="display:none; position:fixed; bottom:calc(86px + var(--safe-bottom)); right:20px; background:var(--surface-solid); padding:16px; border-radius:14px; box-shadow:var(--shadow-lg); border:1px solid var(--border); z-index:960; max-width:290px; width:calc(100% - 40px);">
+            <div style="font-weight:700; margin-bottom:8px; border-bottom:1px solid var(--border); padding-bottom:6px; color:var(--ink); display:flex; justify-content:space-between; align-items:center;">
                 <div style="display:flex; align-items:center; gap:4px;"><span class="material-symbols-outlined" style="font-size:18px;">receipt_long</span> 購物車明細</div>
-                <span class="material-symbols-outlined" style="font-size:20px; color:#888; cursor:pointer;" onclick="toggleMiniCart()">close</span>
+                <span class="material-symbols-outlined" style="font-size:20px; color:var(--ink-muted); cursor:pointer; margin:0;" onclick="toggleMiniCart()">close</span>
             </div>
-            <div id="miniCartList" style="font-size:14px; color:#333; line-height:1.6; max-height:200px; overflow-y:auto;"></div>
+            <div id="miniCartList" style="font-size:14px; color:var(--ink-soft); line-height:1.6; max-height:210px; overflow-y:auto;"></div>
         </div>
 
         <div id="cartFab" class="cart-fab">
             <div class="cart-fab-left" onclick="toggleMiniCart()">
-                <span class="material-symbols-outlined">shopping_cart</span> $<span id="cartTotal">0</span>
-                <span class="material-symbols-outlined" id="miniCartIcon" style="font-size:18px; margin-left:2px;">expand_less</span>
+                <span class="material-symbols-outlined" style="margin:0;">shopping_cart</span>
+                <span class="num">$<span id="cartTotal">0</span></span>
+                <span class="material-symbols-outlined" id="miniCartIcon" style="font-size:18px; margin:0;">expand_less</span>
             </div>
             <div class="cart-fab-right" onclick="goToCustomize()">
                 前往客製化 <span class="material-symbols-outlined" style="font-size:18px; margin:0;">arrow_forward</span>
             </div>
         </div>
 
-        <div class="card" id="customizeArea">
-            <h2><span class="material-symbols-outlined">tune</span> 選擇客製化/套餐選項</h2>
-            <div style="background:#fafafa; padding:16px; border-radius:8px; border:1px solid #e5e5ea; margin-bottom:20px;">
-                <div style="color:#555; font-weight:600; margin-bottom:8px; font-size:14px;">已選擇餐點：</div>
-                <div id="c_mealName" style="font-size:15px; font-weight:700; color:#111; line-height:1.6;"></div>
-                <hr style="border:0; border-top:1px solid #e5e5ea; margin:12px 0;">
-                <div style="font-size:14px; font-weight:600;">基本價格：<span id="c_basePrice" style="font-weight:700; font-size:16px;"></span></div>
+        <!-- 12. 客製化選擇區 -->
+        <div class="card order-view" id="customizeArea">
+            <h2><span class="material-symbols-outlined">tune</span> 選擇客製化 / 套餐選項</h2>
+            <div style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border); margin-bottom:18px;">
+                <div style="color:var(--ink-soft); font-weight:600; margin-bottom:6px; font-size:13.5px;">已選擇餐點：</div>
+                <div id="c_mealName" style="font-size:15px; font-weight:700; color:var(--ink); line-height:1.6;"></div>
+                <hr style="border:0; border-top:1px solid var(--border); margin:12px 0;">
+                <div style="font-size:14px; font-weight:600;">基本價格：<span class="num" style="font-weight:800; font-size:16px;">$<span id="c_basePrice">0</span></span></div>
             </div>
-            
+
             <div id="dynamicOptions"></div>
-            
-            <label style="font-weight:600; color:#111; display:block; margin:20px 0 8px 0; font-size:15px;">📝 全單備註 (給店家的特殊需求)：</label>
-            <input type="text" id="orderNote" placeholder="例如：飯少一點、醬多...">
-            <div style="display:flex; gap:10px; margin-top:25px;">
-                <button class="btn btn-secondary" onclick="backToMenu()">返回加點</button>
-                <button class="btn btn-primary" onclick="goToReview()">下一步 (確認明細)</button>
+
+            <label style="font-weight:700; color:var(--ink); display:block; margin:18px 0 6px 0; font-size:14.5px;">📝 全單備註（給店家的特殊需求）：</label>
+            <input type="text" id="orderNote" maxlength="120" placeholder="例如：飯少一點、醬多...">
+            <div style="display:flex; gap:10px; margin-top:18px;">
+                <button class="btn btn-secondary" style="flex:1;" onclick="backToMenu()">返回加點</button>
+                <button class="btn btn-primary" style="flex:1.4;" onclick="goToReview()">下一步 (確認明細)</button>
             </div>
         </div>
 
-        <div class="card" id="reviewArea">
+        <!-- 13. 確認訂單明細區 -->
+        <div class="card order-view" id="reviewArea">
             <h2><span class="material-symbols-outlined">fact_check</span> 請確認餐點內容</h2>
-            <div style="background: #fafafa; padding: 16px; border-radius: 8px; border:1px solid #e5e5ea; line-height:1.8; font-size:15px;">
+            <div style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border); line-height:1.8; font-size:15px;">
                 <div>座號：<strong id="v_id" class="display-user-id"></strong></div>
-                <div>餐廳：<strong id="v_rest" style="color:#d32f2f;"></strong></div>
+                <div>餐廳：<strong id="v_rest" style="color:var(--danger);"></strong></div>
                 <div>餐點：<strong id="v_meal"></strong></div>
                 <div>備註：<strong id="v_note"></strong></div>
-                <div class="price-text" style="margin-top:15px; padding-top:15px; border-top:1px solid #e5e5ea;">總額：$<span id="v_price"></span></div>
+                <div class="price-text" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">總額：$<span id="v_price">0</span></div>
             </div>
+            <div id="v_cashHint"></div>
             <div id="v_modifyInfo" style="display:none;"></div>
-            
-            <div style="display:flex; gap:10px; margin-top:20px;">
-                <button class="btn btn-secondary" onclick="backToCustomize()">返回修改</button>
-                <button class="btn btn-primary" id="submitBtn" onclick="confirmSubmit()">確認送出訂單</button>
+
+            <div style="display:flex; gap:10px; margin-top:18px;">
+                <button class="btn btn-secondary" style="flex:1;" onclick="backToCustomize()">返回修改</button>
+                <button class="btn btn-primary" id="submitBtn" style="flex:1.5;" onclick="confirmSubmit()">確認送出訂單</button>
             </div>
         </div>
 
-        <div class="card" id="receiptArea">
-            <h2><span class="material-symbols-outlined">receipt_long</span> 訂單狀態</h2>
-            <p style="font-size:13px; color:#888; margin-top:0;">送出時間：<span id="r_time"></span></p>
+        <!-- 14. 當日訂單狀態（即時監聽同步） -->
+        <div class="card order-view" id="receiptArea">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px;">
+                <h2 style="border:none; margin:0; padding:0;"><span class="material-symbols-outlined">receipt_long</span> 當日訂單狀態</h2>
+                <span class="status-pill info" style="font-size:11.5px;">● 即時同步中</span>
+            </div>
+            <p style="font-size:13px; color:var(--ink-muted); margin-top:0;">送出時間：<span id="r_time"></span></p>
             <div style="font-size:15px; line-height:1.8;">
                 <div>座號：<strong id="r_id"></strong></div>
+                <div>餐廳：<strong id="r_rest"></strong></div>
                 <div>餐點：<strong id="r_meal"></strong></div>
-                <div id="r_note_row" style="font-size:14px; color:#c2185b; font-weight:600;"></div>
-                <div class="price-text" style="margin:10px 0;">總額：$<span id="r_price"></span></div>
+                <div id="r_note_row" style="font-size:14px; color:#b01c52; font-weight:600; margin-top:4px;"></div>
+                <div class="price-text" style="margin:10px 0;">總額：$<span id="r_price">0</span></div>
             </div>
-            <div id="paymentActions" style="background:#fafafa; padding:16px; border-radius:8px; border:1px solid #e5e5ea; margin:20px 0;">
+            <div id="r_cashHint"></div>
+
+            <div id="paymentActions" style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border); margin:16px 0;">
                 <div id="paymentStatusUI">狀態讀取中...</div>
-                <button class="btn btn-primary" id="notifyBtn" onclick="notifyAdminPaid()" style="margin-top:15px; width:100%; padding:18px; font-size:16px; font-weight:800; letter-spacing:0.5px; background-color:#111;">我已繳費了！發送已繳費通知給後台</button>
+                <button class="btn btn-primary btn-full" id="notifyBtn" onclick="notifyAdminPaid()" style="margin-top:14px; padding:16px; font-size:15.5px; font-weight:800;">我已繳費了！發送已繳費通知給後台</button>
             </div>
-            
-            <button class="btn btn-outline" style="border-color:#0078d4; color:#0078d4;" onclick="modifyOrder()">
+
+            <button class="btn btn-accent btn-full" onclick="modifyOrder()">
                 <span class="material-symbols-outlined">edit_square</span> 修改 / 加點今日餐點
             </button>
-            
-            <button class="btn btn-outline" style="margin-top:10px;" onclick="goToReviewFromReceipt()"><span class="material-symbols-outlined">star</span> 前往評分剛才的餐點</button>
-            <button class="btn btn-danger" onclick="cancelOrder()" style="margin-top:10px;">取消今日訂單</button>
-            <button class="btn btn-secondary" onclick="gotoHome()" style="margin-top:10px;">回首頁</button>
+            <button class="btn btn-outline btn-full" onclick="goToReviewFromReceipt()"><span class="material-symbols-outlined">star</span> 前往評分剛才的餐點</button>
+            <button class="btn btn-danger btn-full" onclick="cancelOrder()">取消今日訂單</button>
+            <button class="btn btn-secondary btn-full" onclick="gotoHome()">回首頁</button>
         </div>
     </div>
 </div>
 
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-    import { getFirestore, doc, setDoc, getDoc, getDocs, updateDoc, onSnapshot, collection, query, where, orderBy } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-
-    const firebaseConfig = {
-        apiKey: "AIzaSyAQ3nCfS7eNB_hRQ2AQVBFARPn2YeJXl3c",
-        authDomain: "lunch-system-cc413.firebaseapp.com",
-        projectId: "lunch-system-cc413",
-        storageBucket: "lunch-system-cc413.firebasestorage.app",
-        messagingSenderId: "620598610406",
-        appId: "1:620598610406:web:bd5e7db2b568c48d1d2e27"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    
-    let cart = {}; let pendingOrder = { studentId: 0, meal: "", price: 0, basePrice: 0, restaurant: "" }; 
-    let currentRestaurant = ""; let currentOrderStep = 'authArea'; window.currentUserId = null;
-    window.currentViewId = 'authArea';
-    window.editingOrder = null;
-    window.cloudRestaurantDB = {};
-    window.preservedNote = null; 
-
-    const savedBg = localStorage.getItem('bgTheme_217') || 'bg-theme-4';
-    document.body.className = savedBg;
-
-    window.showBgSelector = function() { document.getElementById('bgSelectorModal').style.display = 'flex'; };
-    window.closeBgSelector = function() { document.getElementById('bgSelectorModal').style.display = 'none'; };
-    window.changeBg = function(themeClass) { document.body.className = themeClass; localStorage.setItem('bgTheme_217', themeClass); };
-
-    window.logStudentAction = async function(actionName, detailsStr) {
-        if (!window.currentUserId) return;
-        try {
-            const now = new Date();
-            const dateStr = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2, '0') + "-" + String(now.getDate()).padStart(2, '0');
-            await setDoc(doc(db, "prod_activities", now.getTime().toString() + "_student_" + window.currentUserId), {
-                source: "frontend", studentId: window.currentUserId, action: actionName, details: detailsStr, date: dateStr, timestamp: now.getTime(), timeString: now.toLocaleString('zh-TW', { hour12: false })
-            });
-        } catch(e) { console.error("Log failed", e); }
-    };
-
-    const d = new Date(); const todayStr = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2, '0') + "-" + String(d.getDate()).padStart(2, '0');
-    let tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
-    const tmrStr = tomorrow.toISOString().split('T')[0];
-
-    window.isSystemLocked = false; 
-
-    window.onload = async function() {
-        const savedId = localStorage.getItem('loggedInUser_217');
-        if (!savedId) { document.getElementById('loginPage').style.display = 'flex'; } 
-        else { 
-            document.getElementById('loginPage').style.display = 'none'; 
-            document.getElementById('mainApp').style.display = 'block'; 
-            setupUser(savedId); 
-            await loadCloudMenus();
-            checkToS(); 
-        }
-        if(document.getElementById('wishDate')) { document.getElementById('wishDate').value = tmrStr; document.getElementById('wishDate').min = tmrStr; }
-        
-        listenToForceLogout();
-    };
-
-    window.loadCloudMenus = async function() {
-        try {
-            const snap = await getDocs(collection(db, "restaurants"));
-            window.cloudRestaurantDB = {};
-            let restOpts = "";
-            snap.forEach(doc => {
-                window.cloudRestaurantDB[doc.id] = doc.data();
-                restOpts += `<option value="${doc.id}">${doc.id}</option>`;
-            });
-            if(document.getElementById('wishRestaurant')) document.getElementById('wishRestaurant').innerHTML = restOpts;
-            if(document.getElementById('mo_restaurantSelect')) document.getElementById('mo_restaurantSelect').innerHTML = restOpts;
-        } catch(e) { console.error(e); }
-    };
-
-    window.listenToForceLogout = function() {
-        onSnapshot(doc(db, "system", "settings"), (docSnap) => {
-            if (docSnap.exists() && docSnap.data().forceLogoutTimestamp) {
-                const ts = docSnap.data().forceLogoutTimestamp;
-                const last = localStorage.getItem('lastForceLogoutTime_217');
-                const isLoggedIn = localStorage.getItem('loggedInUser_217');
-                
-                if (!last || parseInt(ts) > parseInt(last)) {
-                    localStorage.setItem('lastForceLogoutTime_217', ts);
-                    if (isLoggedIn) {
-                        localStorage.removeItem('loggedInUser_217');
-                        alert("⚠️ 系統公告：管理員已重置所有前台裝置，請重新登入！");
-                        location.reload();
-                    }
-                }
-            }
-        });
-    }
-
-    window.doLogin = async function() {
-        const acc = document.getElementById('loginAccount').value.trim(); const pass = document.getElementById('loginPassword').value.trim();
-        let id;
-        if (acc === 'teacher' && pass === 'teacher') {
-            id = 99;
-        } else {
-            const match = acc.match(/^217(0[1-9]|[1-2][0-8])$/);
-            if (!match) return alert("❌ 帳號格式錯誤！(21701~21728) 或輸入 teacher");
-            id = parseInt(match[1], 10);
-            let expectedPass = "lunch" + (410576 + id); if (id === 21) expectedPass = "lunch410605";
-            if (pass !== expectedPass) return alert("❌ 密碼錯誤！");
-        }
-        
-        localStorage.setItem('loggedInUser_217', id); 
-        window.currentUserId = id;
-        await logStudentAction("登入系統", "登入成功");
-        location.reload();
-    };
-
-    window.logout = async function() { 
-        if(confirm("確定登出？")) { 
-            await logStudentAction("登出系統", "登出");
-            localStorage.removeItem('loggedInUser_217'); 
-            location.reload(); 
-        } 
-    };
-    
-    function setupUser(id) { 
-        window.currentUserId = parseInt(id); 
-        let displayLabel = parseInt(id) === 99 ? 'teacher' : id + ' 號';
-        document.getElementById('sidebarLoggedId').innerText = displayLabel; 
-        document.querySelectorAll('.display-user-id').forEach(el => el.innerText = displayLabel); 
-    }
-    function checkToS() { if (!localStorage.getItem('tosAgreed_217')) { document.getElementById('tosModal').style.display = 'block'; document.getElementById('systemOverlay').style.display = 'block'; } else { initSystem(); } }
-    window.agreeToS = function() { localStorage.setItem('tosAgreed_217', 'true'); document.getElementById('tosModal').style.display = 'none'; document.getElementById('systemOverlay').style.display = 'none'; initSystem(); };
-    function hideAllSections() { ['authArea', 'menuArea', 'customizeArea', 'reviewArea', 'receiptArea', 'planBDashboard', 'lockedScreen', 'historyModal', 'infoCard', 'personalHistoryArea', 'reviewPageArea', 'feedbackPageArea', 'menuOverviewArea', 'updateLogArea'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).style.display = 'none'; }); }
-    window.toggleMenu = function() { document.getElementById('sidebar').classList.toggle('active'); document.getElementById('overlay').classList.toggle('active'); }
-
-    window.renderMiniCart = function() {
-        let h = "";
-        for(let k in cart) {
-            if(cart[k].q > 0) {
-                h += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px dashed #eee; padding-bottom:6px;">
-                        <span style="flex:1;">${k}</span> 
-                        <div style="display:flex; align-items:center; gap:10px;">
-                            <strong style="color:#d32f2f;">x${cart[k].q}</strong>
-                            <span class="material-symbols-outlined" style="font-size:18px; color:#888; cursor:pointer;" onclick="removeMiniCartItem('${k}')">close</span>
-                        </div>
-                      </div>`;
-            }
-        }
-        document.getElementById('miniCartList').innerHTML = h;
-    }
-
-    window.removeMiniCartItem = function(n) {
-        if(cart[n]) {
-            cart[n].q = 0; 
-            document.querySelectorAll(`[data-qty-name="${n}"]`).forEach(el => el.innerText = "0");
-            refreshCartState(); 
-        }
-    }
-
-    function refreshCartState() {
-        let tq=0, tp=0; 
-        for(let k in cart) { tq += cart[k].q; tp += cart[k].q * cart[k].p; }
-        
-        const fab = document.getElementById('cartFab'); 
-        const miniCart = document.getElementById('miniCartPanel');
-        
-        if(tq > 0) { 
-            fab.style.display = 'flex'; 
-            document.getElementById('cartTotal').innerText = tp; 
-            
-            if(miniCart.style.display === 'block') {
-                renderMiniCart();
-            }
-        } else { 
-            fab.style.display = 'none'; 
-            miniCart.style.display = 'none';
-        }
-    }
-
-    window.toggleMiniCart = function() {
-        const panel = document.getElementById('miniCartPanel');
-        const icon = document.getElementById('miniCartIcon');
-        if(panel.style.display === 'none' || panel.style.display === '') {
-            renderMiniCart();
-            panel.style.display = 'block';
-            icon.innerText = 'expand_more';
-        } else {
-            panel.style.display = 'none';
-            icon.innerText = 'expand_less';
-        }
-    }
-
-    window.setView = function(viewId) {
-        hideAllSections();
-        document.getElementById(viewId).style.display = 'block';
-        window.currentViewId = viewId;
-        updateBreadcrumb(viewId);
-        window.scrollTo(0,0);
-        
-        document.getElementById('miniCartPanel').style.display = 'none';
-        document.getElementById('miniCartIcon').innerText = 'expand_less';
-
-        if(viewId === 'menuArea' && Object.keys(cart).some(k => cart[k].q > 0)) {
-            document.getElementById('cartFab').style.display = 'flex';
-        } else {
-            document.getElementById('cartFab').style.display = 'none';
-        }
-    }
-
-    window.updateBreadcrumb = function(viewId) {
-        const bar = document.getElementById('breadcrumbBar');
-        const links = document.getElementById('breadcrumbLinks');
-        if (viewId === 'authArea' || viewId === 'loginPage' || viewId === 'lockedScreen' || viewId === 'planBDashboard') { bar.style.display = 'none'; return; }
-        bar.style.display = 'flex';
-        
-        let html = `<a onclick="gotoHome()"><span class="material-symbols-outlined" style="font-size:16px;">home</span> 首頁</a>`;
-        const sep = `<span class="separator">»</span>`;
-        const viewsData = {
-            'menuArea': { icon: 'restaurant_menu', label: '餐廳菜單' },
-            'customizeArea': { icon: 'tune', label: '客製化選項' },
-            'reviewArea': { icon: 'fact_check', label: '確認訂單' },
-            'receiptArea': { icon: 'receipt_long', label: '訂單明細' },
-            'menuOverviewArea': { icon: 'menu_book', label: '菜單總覽' },
-            'personalHistoryArea': { icon: 'history', label: '歷史紀錄與分析' },
-            'reviewPageArea': { icon: 'star', label: '餐點評分' },
-            'feedbackPageArea': { icon: 'forum', label: '意見與許願池' },
-            'historyModal': { icon: 'leaderboard', label: '歷代排行榜' },
-            'updateLogArea': { icon: 'update', label: '網頁更新紀錄' },
-            'infoCard': { icon: 'info', label: '資訊與說明' }
-        };
-
-        let current = viewsData[viewId];
-        if(!current) return;
-
-        if (viewId === 'customizeArea') html += `${sep} <a onclick="backToMenu()"><span class="material-symbols-outlined" style="font-size:16px;">restaurant_menu</span> 餐廳菜單</a>`;
-        else if (viewId === 'reviewArea') html += `${sep} <a onclick="backToMenu()">餐廳菜單</a> ${sep} <a onclick="backToCustomize()">客製化選項</a>`;
-
-        html += `${sep} <span class="current"><span class="material-symbols-outlined" style="font-size:16px;">${current.icon}</span> ${current.label}</span>`;
-        links.innerHTML = html;
-    }
-
-    window.goBackStep = function() {
-        if(window.currentViewId === 'menuArea') gotoHome();
-        else if(window.currentViewId === 'customizeArea') backToMenu();
-        else if(window.currentViewId === 'reviewArea') backToCustomize();
-        else gotoHome();
-    }
-
-    window.gotoHome = function() { 
-        window.editingOrder = null; 
-        if (window.isSystemLocked) {
-            currentOrderStep = 'lockedScreen'; setView('lockedScreen');
-        } else {
-            currentOrderStep = 'authArea'; setView('authArea'); 
-        }
-    }
-
-    window.resumeOrderFlow = function() { 
-        let target = (currentOrderStep && currentOrderStep !== 'authArea' && currentOrderStep !== 'receiptArea') ? currentOrderStep : 'authArea'; 
-        if (window.isSystemLocked && target === 'authArea') target = 'lockedScreen';
-        setView(target); 
-    }
-    
-    window.showMenuOverview = function() { setView('menuOverviewArea'); renderMenuOverview(document.getElementById('mo_restaurantSelect').value); }
-    window.showFeedbackPage = function() { setView('feedbackPageArea'); }
-    window.showReviewPage = function() { setView('reviewPageArea'); }
-    window.showUpdateLog = function() { setView('updateLogArea'); }
-    
-    window.showAboutPage = function() {
-        showInfoPage(
-            '關於本站',
-            `
-            <div style="font-size:14px; line-height:1.8; color:#333;">
-                <p style="font-size:16px; font-weight:700; color:#111; margin-top:0; text-align:center;">
-                    「用科技解決午餐的混亂，讓每一碗麵都準時送到你桌上。」
-                </p>
-                <hr style="border:0; border-top:1px solid #e5e5ea; margin:16px 0;">
-
-                <div style="margin-bottom:18px;">
-                    <h3 style="margin:0 0 6px 0; font-size:15px; color:#111; font-weight:700;">開發緣起與初衷</h3>
-                    <p style="margin:0;">
-                        高中生活步調緊湊，午餐訂購看似日常小事，過往卻充滿各類痛點：通訊群組訊息洗版造成漏單漏登記、紙本劃記統計耗時費力、店家突發公休時應變混亂，以及收退款與找零時繁瑣且易生爭議的帳務核對。本系統專為班級量身打造，將傳統作業全面數位化，致力建立一套高效、精準、透明且具備高度防呆機制的點餐生態系。
-                    </p>
-                </div>
-
-                <div style="margin-bottom:18px;">
-                    <h3 style="margin:0 0 6px 0; font-size:15px; color:#111; font-weight:700;">系統變革歷程</h3>
-                    <ul style="margin:0; padding-left:20px; line-height:1.75;">
-                        <li>2026/09/04：開始創作與架構規劃。</li>
-                        <li>2026/09/05：推行 Beta 測試版，確立核心下單與記帳邏輯。</li>
-                        <li>2026/09/06：推出多樣化全新菜單，正式上線營運。</li>
-                    </ul>
-                </div>
-
-                <div style="margin-bottom:18px;">
-                    <h3 style="margin:0 0 6px 0; font-size:15px; color:#111; font-weight:700;">設計精神與理念</h3>
-                    <p style="margin:0;">
-                        資訊科技的價值在於優化流程與解決真實問題。217 午餐訂購系統不僅是點餐工具，更是班級自治與現代化資訊管理的具體實踐。透過清晰透明的電磁紀錄與直覺友善的操作介面，有效分擔負責人的繁重雜務，同時提供全班同學順暢、安心的點餐體驗。
-                    </p>
-                </div>
-
-                <hr style="border:0; border-top:1px solid #e5e5ea; margin:16px 0;">
-                
-                <div style="text-align:right; font-size:13px; color:#555; line-height:1.6;">
-                    <div>系統版本：217 午餐訂購系統 v2.7.0</div>
-                    <div>網頁開發與系統架構設計：<span style="font-weight:700; color:#111;">羅亦承</span></div>
-                </div>
-            </div>
-            `
-        );
-    };
-
-    window.showFaqPage = function() {
-        showInfoPage(
-            '<span class="material-symbols-outlined">help</span> 常見問題 (FAQ)',
-            `
-            <div style="font-size:14px; line-height:1.75; color:#333;">
-                
-                <div style="margin-bottom:20px; background:#fafafa; padding:14px; border-radius:10px; border:1px solid #e5e5ea;">
-                    <h3 style="margin:0 0 8px 0; color:#111; font-size:15px; display:flex; align-items:center;">
-                        <span class="material-symbols-outlined" style="font-size:18px; margin-right:6px; color:#0078d4;">schedule</span> 
-                        一、點餐時間與系統狀態
-                    </h3>
-                    <p><b>Q1：每天點餐時間有什麼限制？超過時間還能訂嗎？</b><br>
-                    A：系統預設開放時段為每日 <b>06:00 至 11:00</b>。為配合校方外食登記規定與店家製作車程，<b>11:00 一到系統將自動鎖定</b>，無法再送出訂單或修改，請同學務必提早下單。</p>
-                    
-                    <p><b>Q2：為什麼畫面顯示「目前無法點餐」？</b><br>
-                    A：通常有兩種情況：<br>
-                    1. 目前非開放點餐時段（如 11:00 之後或清晨之前）。此時點餐入口會封鎖，但你依舊可查詢「當日狀態」與「歷史分析」。<br>
-                    2. 今日負責人尚未在後台指派今日營業餐廳，請稍候或於左側選單先使用「菜單總覽」預覽菜單。</p>
-
-                    <p style="margin-bottom:0;"><b>Q3：為什麼頁面突然提示「管理員已重置裝置」並被登出？</b><br>
-                    A：當負責人進行後台菜單重大更新或快取重置時，會發送全班同步指令，直接重新輸入座號密碼登入即可正常使用。</p>
-                </div>
-
-                <div style="margin-bottom:20px; background:#fafafa; padding:14px; border-radius:10px; border:1px solid #e5e5ea;">
-                    <h3 style="margin:0 0 8px 0; color:#111; font-size:15px; display:flex; align-items:center;">
-                        <span class="material-symbols-outlined" style="font-size:18px; margin-right:6px; color:#2e7d32;">shopping_cart</span> 
-                        二、購物車與客製化操作
-                    </h3>
-                    <p><b>Q4：怎麼確認自己到底加了哪些餐點進購物車？</b><br>
-                    A：畫面右下角的浮動黑膠囊按鈕採用雙區塊設計：<b>點擊左側「購物車圖示與總價」</b>，即可向上展開「迷你明細清單」確認品項與數量。清單內的品項點擊 <code>×</code> 即可一鍵移除歸零。</p>
-
-                    <p><b>Q5：進到客製化頁面後，點錯的品項可以刪掉嗎？</b><br>
-                    A：可以！每個餐點卡片的右上角都有<b>紅色垃圾桶圖示</b>，點擊即可單獨移除該份餐點。<br>
-                    ⚠️ <b>防呆限制</b>：客製化頁面內至少需保留一項餐點，無法全部刪至 0 元；若想完全重選，請點左下角「返回加點」。</p>
-
-                    <p><b>Q6：為什麼有的品項有「我要麵 / 我要米粉」，有的卻沒有？</b><br>
-                    A：本系統具備「模組化客製選單」機制，會自動針對你點的餐點載入專屬的客製化選項。沒有選項就代表該餐點不需要任何客製化，絕不干擾！</p>
-
-                    <p style="margin-bottom:0;"><b>Q7：菜單上的「週三限定特餐」平常怎麼看不到？</b><br>
-                    A：系統已內建星期偵測機制。凡標註週三限定的餐點，<b>僅在每週三當天會全自動解鎖上架</b>，其餘日子自動隱藏，避免誤點沒開的餐點。</p>
-                </div>
-
-                <div style="margin-bottom:20px; background:#fafafa; padding:14px; border-radius:10px; border:1px solid #e5e5ea;">
-                    <h3 style="margin:0 0 8px 0; color:#111; font-size:15px; display:flex; align-items:center;">
-                        <span class="material-symbols-outlined" style="font-size:18px; margin-right:6px; color:#d32f2f;">edit_note</span> 
-                        三、訂單修改、加點與取消
-                    </h3>
-                    <p><b>Q8：送出訂單後，中途想換餐或加點怎麼辦？</b><br>
-                    A：只要在 11:00 截止前：<br>
-                    1. 於首頁點擊「當日狀態」。<br>
-                    2. 點擊藍色按鈕<b>「修改 / 加點今日餐點」</b>。<br>
-                    3. 系統會詢問是否保留原餐點，若選擇保留，可以直接在原有基礎上繼續加點。<br>
-                    💡 系統會<b>自動繼承你原本已繳納的金額</b>，並在結帳明細精算出多退少補，完全無痛！</p>
-
-                    <p style="margin-bottom:0;"><b>Q9：我送出後反悔不吃，可以取消訂單嗎？</b><br>
-                    A：11:00 點餐截止前，可在「當日狀態」點擊紅色的「取消今日訂單」，系統會立即將訂單標記為作廢並通報後台。超過 11:00 店家備料後即無法取消。</p>
-                </div>
-
-                <div style="margin-bottom:20px; background:#fafafa; padding:14px; border-radius:10px; border:1px solid #e5e5ea;">
-                    <h3 style="margin:0 0 8px 0; color:#111; font-size:15px; display:flex; align-items:center;">
-                        <span class="material-symbols-outlined" style="font-size:18px; margin-right:6px; color:#f57c00;">payments</span> 
-                        四、繳費、退補與個人帳戶
-                    </h3>
-                    <p><b>Q10：我點了「我已繳費了！發送通知」，為什麼狀態還是未結清？</b><br>
-                    A：該按鈕為「主動推播通知」，按下去後負責人後台會收到你已付錢的提示。但必須等<b>負責人實際收到實體現金核對無誤後</b>，後台才會手動更新為「已結清」。</p>
-
-                    <p><b>Q11：歷史明細裡的「事後補收 / 退款」是什麼？</b><br>
-                    A：這是負責人處理「歷史欠款補齊或退回作廢溢繳」的純現金流動紀錄。每一筆退補都會精準加減到你的<b>「個人總帳戶餘額」</b>中。</p>
-
-                    <p style="margin-bottom:0;"><b>Q12：金額若有小數點怎麼算？</b><br>
-                    A：系統全面採用<b>小數點無條件進位 (Math.ceil)</b> 計算，金額一律取整數，方便實體投幣繳費。</p>
-                </div>
-
-                <div style="margin-bottom:10px; background:#fafafa; padding:14px; border-radius:10px; border:1px solid #e5e5ea;">
-                    <h3 style="margin:0 0 8px 0; color:#111; font-size:15px; display:flex; align-items:center;">
-                        <span class="material-symbols-outlined" style="font-size:18px; margin-right:6px; color:#c2185b;">emergency</span> 
-                        五、突發狀況與緊急備案
-                    </h3>
-                    <p><b>Q13：如果店家臨時公休或外送沒送來怎麼辦？</b><br>
-                    A：負責人會從後台啟動「危機處理機制」：<br>
-                    1. <b>緊急換店</b>：舊訂單全數作廢，已繳款項自動轉入退費帳本，首頁跳出紅色廣播請大家重訂。<br>
-                    2. <b>全班統一備案</b>：系統將強制封鎖前台的常規點餐權限，未訂餐同學只能選擇加入統一備案，並自動計算全班各座號之多退少補明細表。</p>
-
-                    <p style="margin-bottom:0;"><b>Q14：填寫餐點評分與許願池有什麼用？</b><br>
-                    A：評分會即時累積至「歷代熱門排行榜」與後台大數據統計，作為後續排程依據；許願池則可指名希望哪一天訂哪一家餐廳，負責人排程時會優先考量！</p>
-                </div>
-
-            </div>
-            `
-        );
-    };
-
-    window.showInfoPage = function(t, c) { document.getElementById('infoTitle').innerHTML = t; document.getElementById('infoContent').innerHTML = c; setView('infoCard'); }
-
-    window.showHistoryRank = async function() {
-        setView('historyModal'); switchRank('items');
-        document.getElementById('rankItemsContent').innerHTML = "即時資料運算中..."; document.getElementById('rankRestsContent').innerHTML = "即時資料運算中...";
-        try {
-            const snap = await getDocs(query(collection(db, "orders"))); 
-            let itemCounts = {}; let restCounts = {};
-            snap.forEach(doc => { 
-                let o = doc.data(); 
-                if (!o.isCancelled && !o.isAdjustment) { 
-                    if(o.restaurant) restCounts[o.restaurant] = (restCounts[o.restaurant] || 0) + 1; 
-                    (o.meal || "").split(", ").forEach(m => { 
-                        let name = m; let qty = 1; let match = m.match(/(.*) x(\d+)$/); 
-                        if(match) { name = match[1]; qty = parseInt(match[2]); } 
-                        if(name.trim() !== "") itemCounts[name.trim()] = (itemCounts[name.trim()] || 0) + qty; 
-                    }); 
-                } 
-            });
-            let items = []; for(let k in itemCounts) items.push({ n: k, c: itemCounts[k] }); items.sort((a,b) => b.c - a.c);
-            let ih = ""; items.slice(0, 10).forEach((r, i) => ih += `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #eee;"><div><span style="font-weight:700; width:30px; display:inline-block;">#${i+1}</span> ${r.n}</div><div style="font-weight:700;">${r.c} 次</div></div>`);
-            let rests = []; for(let k in restCounts) rests.push({ n: k, c: restCounts[k] }); rests.sort((a,b) => b.c - a.c);
-            let rh = ""; rests.forEach((r, i) => rh += `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #eee;"><div><span style="font-weight:700; width:30px; display:inline-block;">#${i+1}</span> ${r.n}</div><div style="font-weight:700;">${r.c} 次</div></div>`);
-            document.getElementById('rankItemsContent').innerHTML = ih || "無資料"; document.getElementById('rankRestsContent').innerHTML = rh || "無資料";
-        } catch(e) { }
-    }
-    window.switchRank = function(type) {
-        document.getElementById('rankItemsContent').style.display = type === 'items' ? 'block' : 'none';
-        document.getElementById('rankRestsContent').style.display = type === 'rests' ? 'block' : 'none';
-        document.getElementById('btnRankItems').className = type === 'items' ? 'btn btn-primary' : 'btn btn-outline';
-        document.getElementById('btnRankRests').className = type === 'rests' ? 'btn btn-primary' : 'btn btn-outline';
-    }
-
-    let myPieChart = null; let myLineChart = null;
-    
-    window.showMyHistory = async function() { 
-        const id = window.currentUserId; 
-        setView('personalHistoryArea');
-        let displayLabel = parseInt(id) === 99 ? 'teacher' : id + ' 號';
-        document.getElementById('ph_studentId').innerText = displayLabel; 
-        document.getElementById('ph_tableBody').innerHTML = '<tr><td colspan="3">讀取中...</td></tr>'; 
-        document.getElementById('analyticsDashboard').style.display = 'none';
-
-        try { 
-            const snap = await getDocs(query(collection(db, "orders"), where("studentId", "==", id))); 
-            let arr = []; snap.forEach(d => arr.push(d.data())); 
-            arr.sort((a,b) => b.date.localeCompare(a.date)); 
-            if(arr.length === 0){ document.getElementById('ph_tableBody').innerHTML='<tr><td colspan="3" style="color:#888;">尚無任何紀錄</td></tr>'; return; } 
-
-            let totalSpentThisMonth = 0; let totalValidOrders = 0; let restCounts = {}; let recentSpendings = []; let recentLabels = [];
-            const currentMonth = todayStr.substring(0, 7); 
-            
-            let totalDebt = 0; let totalPaid = 0;
-
-            let h = ""; 
-            arr.forEach(o => {
-                let originalPrice = o.price || 0;
-                let safePrice = o.isCancelled ? 0 : originalPrice;
-                let paidAmt = o.paidAmount !== undefined ? o.paidAmount : (o.isPaid ? originalPrice : 0);
-                
-                let s = "";
-                let displayMeal = o.meal.replace(/, /g,'<br>');
-
-                if (o.isAdjustment) {
-                    if (o.adjType === '退款') {
-                        totalPaid -= o.price;
-                    } else {
-                        totalPaid += o.price;
-                    }
-                    s = `<span style="color:#0078d4; font-weight:700;">${o.adjType === '退款' ? '已退還現金' : '已收到補款'}</span>`;
-                    displayMeal = `<span style="color:#0078d4; font-weight:bold;">${o.meal}</span>`;
-                } else {
-                    if (o.isCancelled) {
-                        if (paidAmt > 0) s = `<span style="color:#d32f2f; font-weight:700;">應退費 $${paidAmt}</span>`;
-                        else s = `<span style="color:#888;">已作廢</span>`;
-                    } else {
-                        if (paidAmt > safePrice) s = `<span style="color:#2e7d32; font-weight:700;">已付$${paidAmt} (溢繳$${paidAmt - safePrice})</span>`;
-                        else if (paidAmt === safePrice) s = `<span style="color:#2e7d32; font-weight:700;">已結清</span>`;
-                        else if (paidAmt > 0) s = `<span style="color:#d32f2f; font-weight:700;">已付$${paidAmt} (欠$${safePrice - paidAmt})</span>`;
-                        else s = `<span style="color:#555; font-weight:700;">未繳費</span>`;
-                    }
-                    totalDebt += safePrice;
-                    totalPaid += paidAmt;
-                }
-
-                let restBadge = o.isAdjustment ? "" : `<span style="font-size:12px; color:#c00;">[${o.restaurant||"未知"}]</span><br>`;
-
-                h += `<tr>
-                    <td style="font-size:13px;">${o.date}</td>
-                    <td>${restBadge}${displayMeal}</td>
-                    <td style="font-size:13px; line-height:1.5;">金額: $${originalPrice}<br>已付: $${paidAmt}<br>${s}</td>
-                </tr>`;
-                
-                if (!o.isCancelled && !o.isAdjustment) {
-                    totalValidOrders++;
-                    if (o.date.startsWith(currentMonth)) totalSpentThisMonth += originalPrice;
-                    let restName = o.restaurant || "未知";
-                    restCounts[restName] = (restCounts[restName] || 0) + 1;
-                }
-            }); 
-            document.getElementById('ph_tableBody').innerHTML = h; 
-
-            let balance = totalDebt - totalPaid;
-            let balanceHtml = "";
-            if (balance > 0) balanceHtml = `<span style="color:#d32f2f;">需補繳 $${balance}</span>`;
-            else if (balance < 0) balanceHtml = `<span style="color:#2e7d32;">應退款 $${Math.abs(balance)}</span>`;
-            else balanceHtml = `<span style="color:#111;">已結清 $0</span>`;
-            document.getElementById('personalBalance').innerHTML = balanceHtml;
-
-            let validOrdersDesc = arr.filter(o => !o.isCancelled && !o.isAdjustment);
-            let last5 = validOrdersDesc.slice(0, 5).reverse();
-            last5.forEach(o => { recentLabels.push(o.date.substring(5)); recentSpendings.push(o.price || 0); });
-
-            if (totalValidOrders > 0) {
-                document.getElementById('analyticsDashboard').style.display = 'block';
-                document.getElementById('monthlyTotalSpent').innerText = `$${totalSpentThisMonth}`;
-                let avgCost = Math.round(validOrdersDesc.reduce((sum, o) => sum + (o.price||0), 0) / totalValidOrders);
-                document.getElementById('avgMealCost').innerText = `$${avgCost}`;
-                let favRest = Object.keys(restCounts).reduce((a, b) => restCounts[a] > restCounts[b] ? a : b);
-                document.getElementById('favoriteRest').innerText = favRest;
-
-                if (myPieChart) myPieChart.destroy(); if (myLineChart) myLineChart.destroy();
-
-                const ctxPie = document.getElementById('restaurantPieChart').getContext('2d');
-                myPieChart = new Chart(ctxPie, {
-                    type: 'doughnut', data: { labels: Object.keys(restCounts), datasets: [{ data: Object.values(restCounts), backgroundColor: ['#111', '#555', '#888', '#aaa', '#ccc'], borderWidth: 2, borderColor: '#fafafa' }] },
-                    options: { maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: {family: 'Inter'} } } }, cutout: '60%' }
-                });
-
-                const ctxLine = document.getElementById('spendingLineChart').getContext('2d');
-                myLineChart = new Chart(ctxLine, {
-                    type: 'line', data: { labels: recentLabels, datasets: [{ label: '花費金額 ($)', data: recentSpendings, borderColor: '#111', backgroundColor: 'rgba(17,17,17,0.1)', borderWidth: 2, tension: 0.3, fill: true }] },
-                    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#e5e5ea' } }, x: { grid: { display: false } } } }
-                });
-            } else {
-                document.getElementById('analyticsDashboard').style.display = 'block';
-            }
-        } catch(e) { document.getElementById('ph_tableBody').innerHTML = '<tr><td colspan="3" style="color:red;">讀取失敗</td></tr>'; } 
-    }
-
-    window.renderMenuOverview = function(restName) {
-        const data = window.cloudRestaurantDB[restName] || {menu:[]}; let html = "";
-        data.menu.forEach(g => {
-            html += `<h4 style="margin:15px 0 8px 0; border-bottom:2px solid #111; padding-bottom:4px; font-size:16px;">${g.category}</h4>`;
-            g.items.forEach(i => html += `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed #ccc; font-size:14px;"><span>${i.name}</span><span style="font-weight:600;">$${i.price}</span></div>`);
-        });
-        document.getElementById('mo_menuContainer').innerHTML = html;
-    }
-    
-    window.submitWish = async function() {
-        const d = document.getElementById('wishDate').value; const r = document.getElementById('wishRestaurant').value;
-        if(!d || !r) return alert("資料不完整");
-        await sendFeedback(`【許願池】希望在 ${d} 吃「${r}」！`);
-    }
-    window.submitFeedback = async function() { const t = document.getElementById('fbContent').value.trim(); if(t) { await sendFeedback(t); document.getElementById('fbContent').value=""; } }
-    async function sendFeedback(content) {
-        try {
-            const now = new Date(); await setDoc(doc(db, "feedbacks", now.getTime().toString()), { studentId: window.currentUserId, content: content, timestamp: now.getTime(), timeString: now.toLocaleString('zh-TW', { hour12: false }) });
-            await logStudentAction("送出意見/許願", `內容: ${content}`);
-            alert("✅ 傳送成功！"); gotoHome();
-        } catch(e) { alert("傳送失敗"); }
-    }
-
-    async function initSystem() {
-        try {
-            const setSnap = await getDoc(doc(db, "system", "settings")); 
-            let st="06:00", et="11:00"; 
-            if(setSnap.exists()) { 
-                st = setSnap.data().orderStartTime || "06:00"; 
-                et = setSnap.data().orderEndTime || "11:00"; 
-                if(setSnap.data().planBLocked) window.isSystemLocked = true;
-            }
-            
-            const now = new Date(); const ct = String(now.getHours()).padStart(2,'0')+":"+String(now.getMinutes()).padStart(2,'0');
-            
-            if(ct<st || ct>et || window.isSystemLocked) { 
-                window.isSystemLocked = true;
-                let msg = window.isSystemLocked && ct>=st && ct<=et ? "⚠️ 系統目前為「備案鎖定狀態」，常規點餐入口已關閉！<br>請至首頁查看緊急廣播內容。" : `目前非點餐時間。<br><span style="font-size:14px; font-weight:normal; color:#555;">開放時間為：${st} ~ ${et}</span>`;
-                currentOrderStep = 'lockedScreen'; 
-                showLocked(msg);
-                const menuSnap = await getDoc(doc(db, "dailyMenus", todayStr));
-                if(menuSnap.exists()) currentRestaurant = menuSnap.data().restaurant;
-                return;
-            }
-
-            onSnapshot(doc(db, "dailyMenus", todayStr), async (menuSnap) => {
-                if(!menuSnap.exists()) { 
-                    currentOrderStep='lockedScreen'; 
-                    window.isSystemLocked = true;
-                    showLocked("⚠️ 負責人尚未設定今日午餐<br><span style='font-size:14px; font-weight:normal; color:#555; margin-top:8px; display:inline-block;'>請等候排程或在選單使用「預覽菜單」</span>"); 
-                } else {
-                    window.isSystemLocked = false;
-                    let newRest = menuSnap.data().restaurant;
-                    if (currentRestaurant && currentRestaurant !== newRest) {
-                        currentRestaurant = newRest; cart = {}; 
-                        await buildMenuForm(currentRestaurant);
-                        if (window.currentViewId === 'menuArea' || window.currentViewId === 'customizeArea' || window.currentViewId === 'reviewArea') {
-                            setView('menuArea');
-                        }
-                    } else if (!currentRestaurant) {
-                        currentRestaurant = newRest; currentOrderStep = 'authArea'; setView('authArea');
-                    }
-                }
-            });
-        } catch (e) { showLocked("連線異常"); }
-    }
-    
-    window.verifyStudent = async function() {
-        if (window.isSystemLocked) {
-            alert("⚠️ 系統目前暫不開放常規點餐！\n(若處於備案狀態，請查看首頁廣播指示)");
-            return;
-        }
-
-        pendingOrder.studentId = window.currentUserId; 
-        const docSnap = await getDoc(doc(db, "orders", todayStr + "_" + window.currentUserId));
-        if(docSnap.exists() && !docSnap.data().isCancelled && !docSnap.data().isAdjustment) { alert("⚠️ 系統偵測到你今天已經點過餐囉！轉至查詢畫面。"); return checkStatusQuick(); }
-        currentOrderStep = 'menuArea'; 
-        await buildMenuForm(currentRestaurant); 
-        setView('menuArea');
-    }
-
-    // 🚀 v2.7.0: 查詢當日狀態時，同步計算針對今日訂單的事後退補款
-    window.checkStatusQuick = async function() {
-        window.editingOrder = null; 
-        const docId = todayStr + "_" + window.currentUserId;
-        const docSnap = await getDoc(doc(db, "orders", docId));
-        if(docSnap.exists() && !docSnap.data().isCancelled && !docSnap.data().isAdjustment) { 
-            let d = docSnap.data(); 
-            let basePaid = d.paidAmount !== undefined ? d.paidAmount : (d.isPaid ? d.price : 0);
-            let adjSum = 0;
-            try {
-                const adjSnap = await getDocs(query(collection(db, "orders"), where("targetOrderId", "==", docId)));
-                adjSnap.forEach(aDoc => {
-                    let a = aDoc.data();
-                    if(a.isAdjustment) {
-                        adjSum += (a.adjType === '補收' ? a.price : -a.price);
-                    }
-                });
-            } catch(e) {}
-            showReceipt(d.studentId, d.meal, d.note, d.price, d.isPaid, d.notifiedPaid, d.timeString, basePaid + adjSum); 
-        } else {
-            alert("今日尚無紀錄");
-        }
-    }
-    function showLocked(m) { document.getElementById('lockedReason').innerHTML=m; setView('lockedScreen'); }
-
-    async function buildMenuForm(rn) {
-        document.getElementById('displayRestaurant').innerText = rn; 
-        const rd = window.cloudRestaurantDB[rn] || {menu:[]}; 
-        let nh="", mh="";
-        
-        const todayDay = new Date().getDay();
-        const isWednesday = (todayDay === 3);
-
-        let topItems = [];
-        try {
-            const snap = await getDocs(query(collection(db, "orders"), where("restaurant", "==", rn)));
-            let counts = {};
-            snap.forEach(d => {
-                let o = d.data();
-                if(!o.isCancelled && !o.isAdjustment) {
-                    (o.meal || "").split(", ").forEach(m => {
-                        let match = m.match(/(.*) x(\d+)$/);
-                        if(match) {
-                            let name = match[1].trim();
-                            counts[name] = (counts[name] || 0) + parseInt(match[2]);
-                        }
-                    });
-                }
-            });
-            topItems = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0, 3).map(e => e[0]);
-        } catch(e) {}
-
-        let catIndex = 0;
-
-        if (topItems.length > 0) {
-            let cid = `cat-hot`;
-            nh += `<div class="cat-tab" data-target="${cid}" onclick="scrollToCat('${cid}')">🔥 熱門推薦</div>`;
-            mh += `<div id="${cid}" class="menu-section"><div class="menu-category" style="color:#d32f2f; display:flex; align-items:center;"><span class="material-symbols-outlined" style="margin-right:6px;">local_fire_department</span>歷代熱門推薦</div>`;
-            
-            topItems.forEach(itemName => {
-                let price = 0;
-                rd.menu.forEach(g => g.items.forEach(i => { if(i.name === itemName) price = i.price; }));
-                if (price > 0) {
-                    mh += `<div class="menu-item" style="border-left:4px solid #d32f2f;"><div><div class="item-name">${itemName}</div><div class="item-price">$${price}</div></div><div class="qty-controls"><button class="qty-btn" onclick="updateCart('${itemName}',${price},-1)"><span class="material-symbols-outlined" style="margin:0;">remove</span></button><span class="qty-display" data-qty-name="${itemName}">0</span><button class="qty-btn plus" onclick="updateCart('${itemName}',${price},1)"><span class="material-symbols-outlined" style="margin:0;">add</span></button></div></div>`;
-                }
-            });
-            mh += `</div>`;
-        }
-
-        if (rd.menu && rd.menu.length > 0) {
-            rd.menu.forEach((g) => {
-                if (g.category.includes('週三') && !isWednesday) {
-                    return; 
-                }
-                let cid = `cat-${catIndex++}`; 
-                nh += `<div class="cat-tab" data-target="${cid}" onclick="scrollToCat('${cid}')">${g.category}</div>`;
-                mh += `<div id="${cid}" class="menu-section"><div class="menu-category">${g.category}</div>`;
-                g.items.forEach(i => mh += `<div class="menu-item"><div><div class="item-name">${i.name}</div><div class="item-price">$${i.price}</div></div><div class="qty-controls"><button class="qty-btn" onclick="updateCart('${i.name}',${i.price},-1)"><span class="material-symbols-outlined" style="margin:0;">remove</span></button><span class="qty-display" data-qty-name="${i.name}">0</span><button class="qty-btn plus" onclick="updateCart('${i.name}',${i.price},1)"><span class="material-symbols-outlined" style="margin:0;">add</span></button></div></div>`);
-                mh += `</div>`;
-            });
-        } else {
-            mh = "<p style='color:#888; text-align:center;'>該餐廳目前沒有任何菜單資料。</p>";
-        }
-
-        document.getElementById('categoryNav').innerHTML = nh; 
-        document.getElementById('fullMenuContainer').innerHTML = mh; 
-        
-        const firstTab = document.querySelector('.cat-tab');
-        if(firstTab) firstTab.classList.add('active');
-        
-        for(let n in cart) {
-            if(cart[n].q > 0) {
-                document.querySelectorAll(`[data-qty-name="${n}"]`).forEach(el => el.innerText=cart[n].q);
-            }
-        }
-        refreshCartState();
-    }
-    
-    window.scrollToCat = function(id) { window.scrollTo({top: document.getElementById(id).offsetTop - 150, behavior: 'smooth'}); }
-    window.addEventListener('scroll', () => { if(window.currentViewId !== 'menuArea') return; let current = ""; document.querySelectorAll('.menu-section').forEach(sec => { if (pageYOffset >= sec.offsetTop - 160) { current = sec.getAttribute('id'); } }); document.querySelectorAll('.cat-tab').forEach(tab => { tab.classList.remove('active'); if(tab.getAttribute('data-target') === current) { tab.classList.add('active'); tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } }); });
-    
-    window.updateCart = function(n, p, d) {
-        if(!cart[n]) cart[n] = {p:p, q:0}; cart[n].q += d; if(cart[n].q<0) cart[n].q=0;
-        document.querySelectorAll(`[data-qty-name="${n}"]`).forEach(el => el.innerText=cart[n].q);
-        refreshCartState();
-    }
-
-    window.modifyOrder = async function() {
-        if (window.isSystemLocked) {
-            alert("⚠️ 系統目前為鎖定狀態，無法修改常規訂單！");
-            return;
-        }
-
-        const id = window.currentUserId;
-        const docSnap = await getDoc(doc(db, "orders", todayStr + "_" + id));
-        
-        if(docSnap.exists() && !docSnap.data().isCancelled && !docSnap.data().isAdjustment) {
-            if(confirm("【修改/加點說明】\n您即將進入訂單修改模式。\n系統會自動保留您已繳納的費用，並於結帳時為您計算多退少補。\n\n要保留您「原本點的餐點與客製化選項」繼續修改嗎？\n\n🟢 按「確定」保留原餐點繼續加點\n🔴 按「取消」清空購物車全部重選")) {
-                
-                window.editingOrder = docSnap.data();
-                pendingOrder.studentId = window.currentUserId; 
-                
-                cart = {};
-                let itemsStr = window.editingOrder.meal.split(", ");
-                itemsStr.forEach(s => {
-                    let match = s.match(/(.*) x(\d+)$/);
-                    if(match) {
-                        let name = match[1].trim();
-                        let q = parseInt(match[2]);
-                        
-                        let p = 0;
-                        let rd = window.cloudRestaurantDB[window.editingOrder.restaurant];
-                        if(rd && rd.menu) {
-                            rd.menu.forEach(cat => {
-                                cat.items.forEach(i => { if(i.name === name) p = i.price; });
-                            });
-                        }
-                        if (p > 0) cart[name] = {p: p, q: q};
-                    }
-                });
-
-                window.preservedNote = window.editingOrder.note || "";
-                
-            } else {
-                window.editingOrder = docSnap.data();
-                pendingOrder.studentId = window.currentUserId; 
-                cart = {}; 
-                window.preservedNote = null;
-            }
-
-            document.querySelectorAll('.qty-display').forEach(el => el.innerText="0");
-            document.getElementById('cartTotal').innerText="0";
-            document.getElementById('cartFab').style.display='none';
-            document.getElementById('miniCartPanel').style.display='none';
-            
-            currentOrderStep = 'menuArea';
-            await buildMenuForm(currentRestaurant);
-            setView('menuArea');
-
-        } else {
-            alert("找不到您的有效訂單，無法進行修改！");
-        }
-    }
-
-    window.removeCustItem = function(mealName, price, blockId) {
-        let totalQ = 0;
-        for(let k in cart) totalQ += cart[k].q;
-        
-        if(totalQ <= 1) {
-            return alert("⚠️ 購物車至少需保留一項餐點，無法全部刪除！\n若要重新選擇，請點擊左下角「返回加點」。");
-        }
-        
-        if(confirm(`確定要刪除這份【${mealName}】嗎？`)) {
-            cart[mealName].q -= 1;
-            document.querySelectorAll(`[data-qty-name="${mealName}"]`).forEach(el => el.innerText = cart[mealName].q);
-            
-            pendingOrder.basePrice -= price;
-            document.getElementById('c_basePrice').innerText = pendingOrder.basePrice;
-            
-            let meals = [];
-            for(let k in cart) { 
-                if(cart[k].q > 0) meals.push(`${k} x${cart[k].q}`); 
-            }
-            pendingOrder.meal = meals.join(", ");
-            document.getElementById('c_mealName').innerHTML = meals.join("<br>");
-            
-            let tp = 0; 
-            for(let k in cart) tp += cart[k].q * cart[k].p;
-            document.getElementById('cartTotal').innerText = tp;
-            
-            document.getElementById(blockId).remove();
-        }
-    }
-
-    // 🚀 v2.7.0: 雙向相容客製化引擎（支援新版 item.optionsHtml 與舊版 restData.options）
-    window.goToCustomize = function() {
-        let meals = []; let bp = 0; let ch = "";
-        const restData = window.cloudRestaurantDB[currentRestaurant] || {menu:[], options:""};
-        let blockCounter = 0;
-        
-        for(let n in cart) { 
-            if(cart[n].q > 0) { 
-                meals.push(`${n} x${cart[n].q}`); bp += cart[n].p * cart[n].q; 
-                
-                let itemOptsHtml = "";
-                let hasItemSpecificField = false;
-                if (restData.menu) {
-                    restData.menu.forEach(cat => {
-                        (cat.items || []).forEach(i => {
-                            if (i.name === n && i.optionsHtml !== undefined) {
-                                hasItemSpecificField = true;
-                                itemOptsHtml = i.optionsHtml || "";
-                            }
-                        });
-                    });
-                }
-
-                // 若該餐廳尚未在 v2.7.0 後台重新儲存過，自動讀取舊版 restData.options
-                if (!hasItemSpecificField && restData.options) {
-                    let tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = restData.options || "";
-                    let matchBlocks = tempDiv.querySelectorAll('[data-match]');
-                    matchBlocks.forEach(block => {
-                        let keywords = block.getAttribute('data-match').split(',');
-                        let isMatch = keywords.some(kw => n.includes(kw.trim()));
-                        if(!isMatch) block.remove(); 
-                    });
-                    itemOptsHtml = tempDiv.innerHTML;
-                }
-
-                for(let i=0; i<cart[n].q; i++) {
-                    let blockId = `cust_block_${blockCounter++}`;
-                    ch += `<div id="${blockId}" style="margin-bottom:12px; padding:16px; background:#fff; border:1px solid #e5e5ea; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.02);">`;
-                    
-                    ch += `<div style="font-weight:700; color:#111; margin-bottom:10px; font-size:15px; display:flex; justify-content:space-between; align-items:center;">`;
-                    ch += `<div style="display:flex; align-items:center; gap:6px;"><span class="material-symbols-outlined" style="color:#d32f2f; font-size:18px;">restaurant</span> ${n} <span style="font-size:13px; color:#555; font-weight:600; background:#f5f5f7; padding:2px 8px; border-radius:12px;">第 ${i+1} 份</span></div>`;
-                    ch += `<button onclick="removeCustItem('${n}', ${cart[n].p}, '${blockId}')" style="background:transparent; border:none; color:#d32f2f; cursor:pointer; padding:4px; display:flex; align-items:center;"><span class="material-symbols-outlined" style="font-size:20px;">delete</span></button>`;
-                    ch += `</div>`;
-                    
-                    let optHtml = itemOptsHtml.replace(/<input type="checkbox"/g, `<input type="checkbox" data-meal="${n}" data-idx="${i}"`).replace(/<input type="radio"/g, `<input type="radio" data-meal="${n}" data-idx="${i}"`).replace(/\{idx\}/g, i);
-                    
-                    if(optHtml.trim() === "") {
-                        ch += `<div style="color:#888; font-size:13px;">此餐點無特殊客製化選項</div></div>`;
-                    } else {
-                        ch += `<div class="checkbox-group" style="margin-top:0;">${optHtml}</div></div>`;
-                    }
-                }
-            } 
-        }
-        pendingOrder.meal = meals.join(", "); pendingOrder.basePrice = bp; document.getElementById('c_mealName').innerHTML = meals.join("<br>"); document.getElementById('c_basePrice').innerText = bp; document.getElementById('dynamicOptions').innerHTML = ch;
-        
-        if(window.preservedNote) {
-            let opts = document.getElementById('dynamicOptions').querySelectorAll('input[type="checkbox"], input[type="radio"]');
-            opts.forEach(cb => {
-                let k = `${cb.getAttribute('data-meal')}(第${parseInt(cb.getAttribute('data-idx'))+1}份):`;
-                let noteParts = window.preservedNote.split(" | ");
-                let targetPart = noteParts.find(p => p.trim().startsWith(k));
-                if(targetPart && targetPart.includes(cb.value)) {
-                    cb.checked = true;
-                }
-            });
-            let globalNoteMatch = window.preservedNote.match(/全單備註: ([^|]+)/);
-            if(globalNoteMatch) {
-                document.getElementById('orderNote').value = globalNoteMatch[1].trim();
-            } else {
-                document.getElementById('orderNote').value = "";
-            }
-            window.preservedNote = null; 
-        }
-
-        document.getElementById('miniCartPanel').style.display = 'none';
-        document.getElementById('miniCartIcon').innerText = 'expand_less';
-
-        currentOrderStep='customizeArea'; setView('customizeArea');
-    }
-    
-    window.backToMenu = function() { currentOrderStep='menuArea'; setView('menuArea'); }
-    
-    window.goToReview = function() {
-        let fp = pendingOrder.basePrice; let notes = []; let cust = {};
-        const opts = document.getElementById('dynamicOptions').querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked');
-        opts.forEach(cb => { 
-            if(!cb.value.includes("預設")) { 
-                fp += parseInt(cb.getAttribute('data-price') || 0); 
-                let k = `${cb.getAttribute('data-meal')}(第${parseInt(cb.getAttribute('data-idx'))+1}份)`;
-                if(!cust[k]) cust[k]=[]; cust[k].push(cb.value);
-            }
-        });
-        for(let k in cust) notes.push(`${k}: ${cust[k].join(", ")}`);
-        if(document.getElementById('orderNote').value) notes.push("全單備註: " + document.getElementById('orderNote').value.trim());
-        
-        fp = Math.ceil(fp);
-        
-        pendingOrder.note = notes.length ? notes.join(" | ") : "無"; pendingOrder.price = fp; pendingOrder.date = todayStr; pendingOrder.restaurant = currentRestaurant;
-        
-        let displayId = parseInt(pendingOrder.studentId) === 99 ? 'teacher' : pendingOrder.studentId;
-
-        document.getElementById('v_id').innerText = displayId; document.getElementById('v_rest').innerText = currentRestaurant; document.getElementById('v_meal').innerHTML = pendingOrder.meal.replace(/, /g, '<br>'); document.getElementById('v_note').innerText = pendingOrder.note; document.getElementById('v_price').innerText = pendingOrder.price;
-        
-        if(window.editingOrder) {
-            let oldP = window.editingOrder.price || 0;
-            let paid = window.editingOrder.paidAmount !== undefined ? window.editingOrder.paidAmount : (window.editingOrder.isPaid ? oldP : 0);
-            let diff = fp - paid;
-            let diffText = diff > 0 ? `需再補繳 $${diff}` : (diff < 0 ? `應退款 $${Math.abs(diff)}` : `無須補退 ($0)`);
-            
-            document.getElementById('v_modifyInfo').innerHTML = `
-                <hr style="border:0; border-top:1px dashed #d32f2f; margin:15px 0;">
-                <div style="color:#d32f2f; font-size:14px; background:#fff5f5; padding:12px; border-radius:8px; border:1px solid #ffcdd2;">
-                    <div style="font-weight:700; margin-bottom:5px;">訂單修改結算：</div>
-                    <div>原總額：$${oldP} | 已繳：$${paid}</div>
-                    <div style="font-weight:700; font-size:16px; margin-top:6px;">本次修改後：${diffText}</div>
-                </div>
-            `;
-            document.getElementById('v_modifyInfo').style.display = 'block';
-        } else {
-            document.getElementById('v_modifyInfo').style.display = 'none';
-        }
-
-        currentOrderStep='reviewArea'; setView('reviewArea');
-    }
-
-    window.backToCustomize = function() { currentOrderStep='customizeArea'; setView('customizeArea'); }
-    
-    window.confirmSubmit = async function() {
-        const btn = document.getElementById('submitBtn'); btn.innerHTML = '<span class="material-symbols-outlined">sync</span> 處理中...'; btn.disabled = true;
-        
-        pendingOrder.timestamp = new Date().getTime(); 
-        pendingOrder.timeString = new Date().toLocaleString('zh-TW', { hour12: false });
-        
-        if (window.editingOrder) {
-            let oldP = window.editingOrder.price || 0;
-            let paid = window.editingOrder.paidAmount !== undefined ? window.editingOrder.paidAmount : (window.editingOrder.isPaid ? oldP : 0);
-            pendingOrder.paidAmount = paid;
-            pendingOrder.isPaid = (paid >= pendingOrder.price);
-            pendingOrder.notifiedPaid = false; 
-            pendingOrder.isModified = true;
-            pendingOrder.previousMeal = window.editingOrder.meal;
-            pendingOrder.previousPrice = oldP;
-        } else {
-            pendingOrder.isPaid = false; 
-            pendingOrder.notifiedPaid = false; 
-            pendingOrder.paidAmount = 0;
-            pendingOrder.isModified = false;
-        }
-
-        try { 
-            await setDoc(doc(db, "orders", todayStr + "_" + pendingOrder.studentId), pendingOrder); 
-            let actionType = window.editingOrder ? "修改訂單" : "送出訂單";
-            await logStudentAction(actionType, `訂購了 [${pendingOrder.restaurant}] ${pendingOrder.meal}，總額 $${pendingOrder.price}`);
-            window.editingOrder = null; 
-            showReceipt(pendingOrder.studentId, pendingOrder.meal, pendingOrder.note, pendingOrder.price, pendingOrder.isPaid, pendingOrder.notifiedPaid, pendingOrder.timeString, pendingOrder.paidAmount); 
-        } catch(e) { alert("送出失敗，請檢查網路狀態！"); btn.innerHTML='確認送出訂單'; btn.disabled=false;}
-    }
-
-    function showReceipt(id, m, n, p, ip, np, ts, pa) { 
-        let label = parseInt(id) === 99 ? 'teacher' : id;
-        document.getElementById('r_id').innerText = label; 
-        document.getElementById('r_meal').innerHTML = m.replace(/, /g,'<br>'); 
-        document.getElementById('r_note_row').innerText = (n && n !== "無") ? `備註：${n}` : "";
-        document.getElementById('r_price').innerText = p; 
-        document.getElementById('r_time').innerText = ts||""; 
-        let a = pa!==undefined?pa:(ip?p:0); 
-        const ui = document.getElementById('paymentStatusUI'); 
-        const b = document.getElementById('notifyBtn'); 
-        if(a>p){
-            ui.innerHTML=`<h3 style="color:#d32f2f; margin:0; display:flex; align-items:center;"><span class="material-symbols-outlined">payments</span> 已付$${a} (溢繳待退$${a-p})</h3>`; b.style.display='none';
-        } else if(a===p){
-            ui.innerHTML='<h3 style="color:#2e7d32; margin:0; display:flex; align-items:center;"><span class="material-symbols-outlined">check_circle</span> 已結清</h3>'; b.style.display='none';
-        } else if(a>0){
-            ui.innerHTML=`<h3 style="color:#e65100; margin:0; display:flex; align-items:center;"><span class="material-symbols-outlined">warning</span> 已付$${a} (尚欠$${p-a})</h3>`; b.style.display='block';
-        } else if(np){
-            ui.innerHTML='<h3 style="color:#111; margin:0; display:flex; align-items:center;"><span class="material-symbols-outlined">hourglass_empty</span> 已通知對帳中</h3>'; b.style.display='none';
-        } else {
-            ui.innerHTML='<h3 style="color:#d32f2f; margin:0; display:flex; align-items:center;"><span class="material-symbols-outlined">cancel</span> 尚未繳費</h3>'; b.style.display='block';
-        } 
-        window.currentViewingId=id; 
-        currentOrderStep='receiptArea'; 
-        setView('receiptArea'); 
-    }
-    
-    window.notifyAdminPaid = async function() { 
-        try { 
-            await updateDoc(doc(db, "orders", todayStr + "_" + window.currentViewingId), { notifiedPaid: true }); 
-            await logStudentAction("通知繳費", "點擊了我已繳費按鈕");
-            alert("已成功發送繳費通知！\n請等候負責人於後台確認現金無誤。"); location.reload(); 
-        } catch(e) {} 
-    }
-    
-    window.cancelOrder = async function() { 
-        if(confirm("確定取消訂單？")) { 
-            try { 
-                await updateDoc(doc(db, "orders", todayStr + "_" + window.currentViewingId), { isCancelled: true }); 
-                await logStudentAction("取消訂單", "取消了今日訂單");
-                alert("已取消！"); location.reload(); 
-            } catch(e) {} 
-        } 
-    }
-    
-    let rvOrders = []; window.fetchOrdersForReview = async function() { 
-        const id = window.currentUserId; 
-        try { 
-            const oSnap=await getDocs(query(collection(db, "orders"), where("studentId","==",id))); let all=[]; const d7=new Date(); d7.setDate(d7.getDate()-7); const lim=d7.toISOString().split('T')[0]; 
-            oSnap.forEach(d=>{let o=d.data(); if(!o.isCancelled&&!o.isAdjustment&&o.date>=lim)all.push(o);}); 
-            all.sort((a,b)=>b.date.localeCompare(a.date)); 
-            
-            const rSnap=await getDocs(query(collection(db, "reviews"), where("studentId","==",id))); let rm={}; rSnap.forEach(d=>rm[d.data().orderTimestamp]=d.data().timeString); 
-            rvOrders=[]; let log=""; 
-            all.forEach(o=>{if(rm[o.timestamp]) log+=`<div style="font-size:13px; color:#666; margin:4px 0;"><span class="material-symbols-outlined" style="font-size:16px;">check</span> ${o.date} (${o.meal})<br><span style="color:#888;">評分時間：${rm[o.timestamp]}</span></div>`; else rvOrders.push(o);}); 
-            document.getElementById('reviewedOrdersLog').innerHTML=log?`<div style="margin-top:15px; padding:10px; background:#f9f9f9; border:1px solid #eee;">📌 已評分紀錄：${log}</div>`:""; 
-            
-            if(rvOrders.length===0){alert("最近有效訂單已全數評分完畢！"); document.getElementById('reviewFormBlock').style.display='none'; return;} 
-            let sel=""; rvOrders.forEach((o,i)=>sel+=`<option value="${i}">${o.date} - [${o.restaurant||"未知"}] ${o.meal}</option>`); 
-            document.getElementById('rvOrderSelect').innerHTML=sel; 
-            
-            document.querySelectorAll('.star-rating input').forEach(el => el.checked = false);
-            document.getElementById('rvComment').value = "";
-            
-            document.getElementById('reviewFormBlock').style.display='block'; 
-        } catch(e){} 
-    };
-    
-    window.submitMealReview = async function() { 
-        const o = rvOrders[document.getElementById('rvOrderSelect').value]; if(!o)return; 
-        
-        let s1 = document.querySelector('input[name="rate1"]:checked') ? document.querySelector('input[name="rate1"]:checked').value : null;
-        let s2 = document.querySelector('input[name="rate2"]:checked') ? document.querySelector('input[name="rate2"]:checked').value : null;
-        let s3 = document.querySelector('input[name="rate3"]:checked') ? document.querySelector('input[name="rate3"]:checked').value : null;
-        let s4 = document.querySelector('input[name="rate4"]:checked') ? document.querySelector('input[name="rate4"]:checked').value : null;
-        let c = document.getElementById('rvComment').value; 
-        
-        if(!s1 && !s2 && !s3 && !s4 && !c.trim()) return alert("未填寫或選擇任何內容！"); 
-        
-        const now=new Date(); 
-        try { 
-            await setDoc(doc(db,"reviews",`${o.date}_${o.studentId}_${o.timestamp}`), {
-                studentId:o.studentId, orderDate:o.date, orderTimestamp:o.timestamp, meal:o.meal, restaurant:o.restaurant||"未知", 
-                score1:s1?parseInt(s1):null, score2:s2?parseInt(s2):null, score3:s3?parseInt(s3):null, score4:s4?parseInt(s4):null, 
-                comment:c.trim(), timestamp:now.getTime(), timeString:now.toLocaleString('zh-TW',{hour12:false})
-            }); 
-            await logStudentAction("填寫評分", `為 ${o.date} 的訂單填寫了五星評分`);
-            alert("✅ 評分已傳送！感謝你的回饋。"); 
-            gotoHome(); 
-            document.getElementById('reviewFormBlock').style.display='none'; 
-            document.getElementById('reviewedOrdersLog').innerHTML=""; 
-        } catch(e){} 
-    }
-    
-    window.goToReviewFromReceipt = async function() { setView('reviewPageArea'); await window.fetchOrdersForReview(); };
-    
-    onSnapshot(doc(db, "system", "announcement"), (docSnap) => {
-        const banner = document.getElementById('announcementBanner'); const planBBoard = document.getElementById('planBDashboard');
-        if (docSnap.exists() && docSnap.data().date === todayStr) {
-            const data = docSnap.data(); banner.style.display = 'block'; document.getElementById('announcementMsg').innerText = data.message;
-            if (data.isPlanB) {
-                planBBoard.style.display = 'block'; setView('planBDashboard');
-                let planBDisplayStr = data.planBRestaurant ? `[${data.planBRestaurant}] ` : ''; planBDisplayStr += data.planBMeal;
-                document.getElementById('pbMealDisplay').innerText = planBDisplayStr; document.getElementById('pbPriceDisplay').innerText = data.planBPrice;
-                onSnapshot(query(collection(db, "orders"), where("date", "==", todayStr)), (snap) => {
-                    let arr = []; snap.forEach(d => { if(!d.data().isCancelled && !d.data().isAdjustment) arr.push(d.data()); }); arr.sort((a,b) => a.studentId - b.studentId);
-                    let html = ''; arr.forEach(o => {
-                        let pa = o.paidAmount !== undefined ? o.paidAmount : (o.isPaid ? o.price : 0);
-                        let s = pa >= o.price ? `<span style="font-weight:700;">已結清</span>` : `<span style="font-weight:700;">差 $${o.price - pa}</span>`;
-                        let diffMatch = o.note.match(/🚨([^|]+)/); let diffText = diffMatch ? `<br><span style="font-size:13px;">${diffMatch[1].trim()}</span>` : '';
-                        
-                        let label = parseInt(o.studentId) === 99 ? 'teacher' : o.studentId;
-                        html += `<tr><td style="padding:10px;"><strong>${label}</strong></td><td style="padding:10px;">${s}${diffText}</td></tr>`;
-                    });
-                    document.getElementById('pbTableBody').innerHTML = html || `<tr><td colspan="2">目前無人訂餐</td></tr>`;
-                });
-            } else { planBBoard.style.display = 'none'; }
-        } else { banner.style.display = 'none'; planBBoard.style.display = 'none'; if (localStorage.getItem('loggedInUser_217') && localStorage.getItem('tosAgreed_217')) { initSystem(); } }
-    });
-    
-    window.pbOptIn = async function() { 
-        const id = window.currentUserId; const r = doc(db, "orders", todayStr + "_" + id); const s = await getDoc(r); 
-        if(s.exists() && !s.data().isCancelled && !s.data().isAdjustment) return alert('你已經有訂單囉！'); 
-        await setDoc(r, { studentId: parseInt(id), date: todayStr, meal: document.getElementById('pbMealDisplay').innerText, note: "🚨 備案後額外加入", price: parseInt(document.getElementById('pbPriceDisplay').innerText), isPaid: false, paidAmount: 0, notifiedPaid: false, isCancelled: false, restaurant: "備案餐廳" }); 
-        await logStudentAction("備案操作", "同意額外加入備案訂單");
-        alert('✅ 已加入備案訂單！'); 
-    }
-    
-    window.pbOptOut = async function() { 
-        const id = window.currentUserId; const r = doc(db, "orders", todayStr + "_" + id); const s = await getDoc(r); 
-        if(!s.exists() || s.data().isCancelled) return alert('沒訂單！'); 
-        if(confirm('確定要跳車嗎？')) { 
-            await updateDoc(r, { isCancelled: true }); 
-            await logStudentAction("備案操作", "取消了原本被轉換的備案訂單");
-            alert('✅ 已取消！'); 
-        } 
-    }
-    
-    window.pbNotifyPaid = async function() { 
-        const id = window.currentUserId; const r = doc(db, "orders", todayStr + "_" + id); const s = await getDoc(r); 
-        if(!s.exists() || s.data().isCancelled) return; 
-        await updateDoc(r, { notifiedPaid: true }); 
-        await logStudentAction("備案操作", "點擊了已補差額/繳費按鈕");
-        alert('✅ 已通知負責人！'); 
-    }
-</script>
+<script type="module" src="./order-app.js"></script>
 </body>
 </html>
