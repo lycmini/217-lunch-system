@@ -1,6 +1,4 @@
-// ==========================================================================
-// 217 午餐訂購系統 v3.0.0 - 前台核心邏輯模組 (order-app.js)
-// ========================================================================(function () {
+(function () {
   "use strict";
 
   const S = window.Lunch217Shared;
@@ -27,24 +25,20 @@
     menuOverviewRestId: "",
     menuOverviewSearch: "",
     cart: [],
-    // 個人歷史篩選與圖表狀態
     historyRestFilter: "ALL",
     historySearch: "",
-    historyStatusFilter: "all", // all | settled | pending | void
-    trendRange: "1m",           // 1w | 1m | 6m | 1y
+    historyStatusFilter: "all",
+    trendRange: "1m",
     hiddenPieLabels: new Set(),
-    // 推薦菜單表單狀態
-    proposeMode: "new",         // new | edit
+    proposeMode: "new",
     proposeTargetRestId: "",
     proposeRestName: "",
     proposePhone: "",
     proposeNote: "",
     proposeRows: [{ category: "主餐", name: "", price: "", options: "不辣、微辣、飯少" }],
-    // 排行與評分子分頁
-    rankingSubtab: "days"       // days | ratings
+    rankingSubtab: "days"
   };
 
-  /* ===== 資料庫讀寫（與 admin-app.js 完全共用 lunch217_v31_db） ===== */
   function createFallbackSeedDb() {
     const today = S.formatDateStr(new Date());
     const d1 = S.addDays(today, -1);
@@ -153,7 +147,6 @@
     localStorage.setItem(DB_KEY, JSON.stringify(db));
   }
 
-  /* ===== 輔助運算函式 ===== */
   function getTodayStr() {
     return S.formatDateStr(new Date());
   }
@@ -199,7 +192,6 @@
   }
 
   function getStudentGlobalBalance(db, seat) {
-    // 正數代表溢繳待退，負數代表尚欠班費
     return db.orders
       .filter((o) => S.safeInt(o.seat) === seat)
       .reduce((bal, o) => {
@@ -242,7 +234,6 @@
     return { qty, amount };
   }
 
-  /* ===== 彈窗與抽屜 ===== */
   function openModal(title, html, onReady) {
     document.getElementById("orderModalTitle").textContent = title;
     const body = document.getElementById("orderModalBody");
@@ -265,7 +256,6 @@
     document.getElementById("orderMobileDrawer").classList.remove("open");
   }
 
-  /* ===== 導覽列與浮動購物車 ===== */
   function renderNavigation(db) {
     const ctx = getTodayContext(db);
     document.getElementById("desktopSeatGreeting").textContent = `${state.seat}號 同學您好`;
@@ -290,7 +280,6 @@
       };
     });
 
-    // 手機／平板懸浮購物車列
     const bar = document.getElementById("floatingCartBar");
     const { qty, amount } = getCartTotals();
     if (state.activePage === "today" && qty > 0) {
@@ -302,7 +291,6 @@
     }
   }
 
-  /* ===== 購物車內容渲染（桌面側欄與手機彈窗共用） ===== */
   function renderCartContentHtml(ctx) {
     const { qty, amount } = getCartTotals();
     if (!state.cart.length) {
@@ -340,7 +328,6 @@
       </div>`;
   }
 
-  /* ===== 頁面 1：今日點餐 ===== */
   function renderTodayPage(db) {
     const ctx = getTodayContext(db);
     const showCountdown = ctx.isOpen && ctx.withinWindow && ctx.minsLeft > 0 && ctx.minsLeft <= 20 && !ctx.myTodayOrders.length;
@@ -488,7 +475,6 @@
       </div>`;
   }
 
-  /* ===== 頁面 2：菜單總覽（含即時關鍵字搜尋） ===== */
   function renderMenusOverviewPage(db) {
     if (!state.menuOverviewRestId && db.restaurants.length) {
       state.menuOverviewRestId = "ALL";
@@ -556,7 +542,6 @@
       </div>`;
   }
 
-  /* ===== 頁面 3：個人歷史紀錄與分析（16 色圓餅＋四區間折線＋詳細篩選＋星等連動） ===== */
   function renderHistoryPage(db) {
     const allMyOrders = db.orders
       .filter((o) => S.safeInt(o.seat) === state.seat)
@@ -569,7 +554,6 @@
     });
     const restOptions = Array.from(restCountMap.entries()).sort((a, b) => b[1] - a[1]);
 
-    // 篩選交集（餐廳＋關鍵字＋狀態）
     const q = state.historySearch.trim().toLowerCase();
     const filtered = allMyOrders.filter((o) => {
       if (state.historyRestFilter !== "ALL" && o.restaurantName !== state.historyRestFilter) return false;
@@ -599,7 +583,6 @@
       : (globalBalance > 0 ? `+$${globalBalance}（待退）` : `-$${Math.abs(globalBalance)}（尚欠）`);
     const balClass = globalBalance < 0 ? "text-bad" : (globalBalance > 0 ? "text-warn" : "text-ok");
 
-    // 統計卡片：單店篩選 vs 全站總覽
     const isSingleRest = state.historyRestFilter !== "ALL";
     let statBoxesHtml = "";
     if (isSingleRest) {
@@ -624,7 +607,6 @@
     }
 
     const trendData = S.buildSpendingTrendSeries(validFiltered, state.trendRange);
-
     const hasActiveFilter = isSingleRest || Boolean(q) || state.historyStatusFilter !== "all";
     const summaryLine = `目前顯示：${isSingleRest ? state.historyRestFilter : "全部餐廳"}${q ? ` · 關鍵字「${state.historySearch}」` : ""} · 共 ${filtered.length} 筆紀錄（有效 ${validFiltered.length} 筆、累計 $${validSum}）`;
 
@@ -726,7 +708,6 @@
       </div>`;
   }
 
-  /* ===== 頁面 4：推薦餐廳菜單（新增／修改 ＋ 審核進度追蹤） ===== */
   function renderProposePage(db) {
     const myProps = db.proposals
       .filter((p) => S.safeInt(p.proposerSeat) === state.seat)
@@ -810,7 +791,6 @@
       </div>`;
   }
 
-  /* ===== 頁面 5：歷代排行榜（定了幾天）與餐點評分 ===== */
   function renderRankingsPage(db) {
     const sub = state.rankingSubtab;
     let bodyHtml = "";
@@ -870,7 +850,6 @@
       ${bodyHtml}`;
   }
 
-  /* ===== 頁面 6：許願池 ===== */
   function renderWishesPage(db) {
     const wishes = [...db.wishes].sort((a, b) => S.safeInt(b.votes) - S.safeInt(a.votes));
     return `
@@ -892,7 +871,6 @@
       </div>`;
   }
 
-  /* ===== 頁面 7：提醒（06:00~11:00 自訂）與四款風格設定 ===== */
   function renderPrefsPage(db) {
     const pref = S.getNotifyPreference();
     const ctx = getTodayContext(db);
@@ -966,7 +944,6 @@
       </div>`;
   }
 
-  /* ===== 彈窗：客製化選購、購物車確認、餐點評分 ===== */
   function openItemCustomizeModal(item) {
     const opts = Array.isArray(item.options) ? item.options : [];
     openModal(`${item.name}（$${S.safeInt(item.price)}）`, `
@@ -1127,7 +1104,6 @@
     if (sub) sub.onclick = () => submitCurrentCart(db);
   }
 
-  /* ===== 渲染並保留搜尋框輸入焦點 ===== */
   function renderPreserveFocus() {
     const active = document.activeElement;
     const id = active?.id || "";
@@ -1144,7 +1120,6 @@
     }
   }
 
-  /* ===== 主畫面事件綁定 ===== */
   function bindMainEvents(db) {
     const main = document.getElementById("orderMainView");
     const ctx = getTodayContext(db);
@@ -1153,7 +1128,6 @@
       btn.onclick = () => { state.activePage = btn.getAttribute("data-jump-order"); renderAll(); };
     });
 
-    // 今日點餐事件
     const todaySearch = main.querySelector("#todayMenuSearch");
     if (todaySearch) todaySearch.oninput = () => { state.todaySearch = todaySearch.value; renderPreserveFocus(); };
 
@@ -1194,7 +1168,6 @@
 
     bindCartActions(main, db);
 
-    // 菜單總覽事件
     const ovSearch = main.querySelector("#overviewMenuSearch");
     if (ovSearch) ovSearch.oninput = () => { state.menuOverviewSearch = ovSearch.value; renderPreserveFocus(); };
     ["#btnClearOverviewSearch", "#btnResetOverviewSearch"].forEach((sel) => {
@@ -1205,7 +1178,6 @@
       btn.onclick = () => { state.menuOverviewRestId = btn.getAttribute("data-ov-rest"); renderAll(); };
     });
 
-    // 個人歷史紀錄與圖表事件
     if (state.activePage === "history") {
       const allMyValid = db.orders.filter((o) => S.safeInt(o.seat) === state.seat && o.status !== "void" && !o.isAdjustment);
       const pieMap = new Map();
@@ -1255,7 +1227,6 @@
       };
     });
 
-    // 推薦餐廳菜單事件
     main.querySelectorAll("[data-prop-mode]").forEach((btn) => {
       btn.onclick = () => {
         state.proposeMode = btn.getAttribute("data-prop-mode");
@@ -1362,14 +1333,12 @@
       };
     }
 
-    // 排行榜與評分事件
     main.querySelectorAll("[data-rank-sub]").forEach((btn) => {
       btn.onclick = () => { state.rankingSubtab = btn.getAttribute("data-rank-sub"); renderAll(); };
     });
     const btnNewRate = main.querySelector("#btnOpenNewRatingModal");
     if (btnNewRate) btnNewRate.onclick = () => openRatingModal(db);
 
-    // 許願池事件
     const btnAddWish = main.querySelector("#btnAddWish");
     if (btnAddWish) {
       btnAddWish.onclick = () => {
@@ -1392,7 +1361,6 @@
       };
     });
 
-    // 提醒與風格設定事件
     const notifyChk = main.querySelector("#notifyEnabledCheck");
     if (notifyChk) {
       notifyChk.onchange = () => {
@@ -1448,7 +1416,6 @@
     });
   }
 
-  /* ===== 背景定期檢查未訂餐通知 ===== */
   function runReminderCheck() {
     const db = loadDb();
     const ctx = getTodayContext(db);
@@ -1462,7 +1429,6 @@
     });
   }
 
-  /* ===== 主渲染入口 ===== */
   function renderAll() {
     const db = loadDb();
     renderNavigation(db);
@@ -1481,7 +1447,6 @@
     bindMainEvents(db);
   }
 
-  /* ===== 初始化 ===== */
   function init() {
     S.registerServiceWorker();
     S.applyVisualPreferences();
