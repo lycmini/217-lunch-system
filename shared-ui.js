@@ -1,439 +1,615 @@
-// ==========================================================================
-// 217 午餐訂購系統 v3.0.0 - 共用核心、資安防護與 PWA 引擎 (shared-ui.js)
-// ==========================================================================
+(function (global) {
+  "use strict";
 
-export const APP_VERSION = "v3.0.0";
+  const APP_VERSION = "3.1.0";
 
-export const FIREBASE_CONFIG = {
-    apiKey: "AIzaSyAQ3nCfS7eNB_hRQ2AQVBFARPn2YeJXl3c",
-    authDomain: "lunch-system-cc413.firebaseapp.com",
-    projectId: "lunch-system-cc413",
-    storageBucket: "lunch-system-cc413.firebasestorage.app",
-    messagingSenderId: "620598610406",
-    appId: "1:620598610406:web:bd5e7db2b568c48d1d2e27"
-};
+  const STYLE_THEMES = [
+    { id: "minimal", name: "極簡精品風", desc: "高對比墨黑與乾淨留白（預設）" },
+    { id: "warm", name: "暖陽手作風", desc: "奶油米白與溫潤焦糖陶土色" },
+    { id: "mint", name: "青檸清爽風", desc: "淺薄荷綠底與沉穩深綠文字" },
+    { id: "midnight", name: "深夜靜謐風", desc: "深灰藍低反光護眼暗色調" }
+  ];
 
-export const STUDENT_IDS = [
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
-    15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 99
-];
+  const BG_PRESETS = [
+    { id: "default", name: "純淨底色" },
+    { id: "paper", name: "細緻顆粒紙" },
+    { id: "grid", name: "極簡方格線" },
+    { id: "soft-warm", name: "柔暖漸層" }
+  ];
 
-// ==========================================================================
-// 1. 資安與輸入防護工具（防 XSS、輸入修剪、防連點）
-// ==========================================================================
+  // 16 色高辨識度不重複色票（圓餅圖專用）
+  const CHART_PALETTE = [
+    "#1d4ed8", "#d97706", "#0f766e", "#be123c",
+    "#6d28d9", "#0369a1", "#ca8a04", "#15803d",
+    "#c2410c", "#4338ca", "#0e7490", "#a21caf",
+    "#4d7c0f", "#b45309", "#334155", "#db2777"
+  ];
 
-export function escapeHTML(value) {
-    if (value === null || value === undefined) return "";
-    return String(value)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-}
-
-export function sanitizeInput(value, maxLen = 200) {
-    if (value === null || value === undefined) return "";
-    return String(value)
-        .replace(/[\u0000-\u001F\u007F]/g, "")
-        .trim()
-        .slice(0, maxLen);
-}
-
-export function ceilPrice(value) {
-    const n = parseFloat(value);
-    if (!Number.isFinite(n) || n < 0) return 0;
-    return Math.ceil(n);
-}
-
-export function formatStudentLabel(id) {
-    if (id === "Admin") return "Admin";
-    return parseInt(id, 10) === 99 ? "teacher" : `${parseInt(id, 10)} 號`;
-}
-
-export function getTodayStr() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-export function getTomorrowStr() {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-export function formatTimeNow() {
-    return new Date().toLocaleString("zh-TW", { hour12: false });
-}
-
-// 防止連點與斷網誤送
-export async function withLoadingLock(btn, asyncFn, loadingText = "處理中...", requireOnline = true) {
-    if (requireOnline && !navigator.onLine) {
-        showToast("目前處於離線狀態，請待網路恢復後再試", "error");
-        return;
+  const CHANGELOG = [
+    {
+      version: "v3.1.0",
+      date: "2026-12",
+      highlights: [
+        "四款介面風格主題（預設極簡精品風＋暖陽手作／青檸清爽／深夜靜謐）與三端響應式排版（手機／平板／電腦常駐側欄與雙欄購物車）",
+        "後台分頁模組化重整、每週課表循環排程、單日未訂餐通知開關、帳務篩選與四欄差額拆解、一鍵複製催繳名單",
+        "點餐總表新增「一目了然緊湊總覽」切換與底部醒目「共 XX 份」總計列",
+        "前台新增今日菜單與菜單總覽即時搜尋、個人歷史紀錄餐廳/關鍵字/狀態篩選與星等連動、推薦菜單提案與審核進度追蹤",
+        "圖表升級為 16 色高辨識圓餅圖（下方可切換圖例）與四區間（一週／一個月／半年／一年）花費折線圖",
+        "歷代排行榜修復餐廳誤算並統一改為精準「定了幾天」統計；重塑新版前後台 PWA 桌面圖示與對齊 admin.html"
+      ]
+    },
+    {
+      version: "v3.0.0",
+      date: "2026-10",
+      highlights: [
+        "導入 PWA 桌面安裝、危機備案鎖定與差額退補、餐點評分與許願池、個人歷史大數據基礎架構"
+      ]
+    },
+    {
+      version: "v2.0.0",
+      date: "2026-08",
+      highlights: [
+        "建立 217 班級午餐前後台分離架構、動態菜單與客製化選項、班費餘額帳務與排程機制"
+      ]
     }
-    if (btn && btn.disabled) return;
+  ];
 
-    const originalHtml = btn ? btn.innerHTML : "";
-    if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<span class="material-symbols-outlined">sync</span> ${escapeHTML(loadingText)}`;
+  const STORAGE_KEYS = {
+    styleTheme: "lunch217_v31_style_theme",
+    bgPreset: "lunch217_v31_bg_preset",
+    notifyPref: "lunch217_v31_notify_pref",
+    notifyLog: "lunch217_v31_notify_log"
+  };
+
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function safeInt(val, fallback = 0) {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.round(n) : fallback;
+  }
+
+  function formatDateStr(dateObj = new Date()) {
+    const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    if (Number.isNaN(d.getTime())) return "";
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function addDays(dateStr, delta) {
+    const d = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return "";
+    d.setDate(d.getDate() + safeInt(delta));
+    return formatDateStr(d);
+  }
+
+  function formatWeekdayZh(dateStr) {
+    const d = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return "";
+    return ["週日", "週一", "週二", "週三", "週四", "週五", "週六"][d.getDay()] || "";
+  }
+
+  function isWeekdayDate(dateStr) {
+    const d = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return false;
+    const day = d.getDay();
+    return day >= 1 && day <= 5;
+  }
+
+  function getNowHHMM(dateObj = new Date()) {
+    const h = String(dateObj.getHours()).padStart(2, "0");
+    const m = String(dateObj.getMinutes()).padStart(2, "0");
+    return `${h}:${m}`;
+  }
+
+  function hhmmToMinutes(hhmm) {
+    if (typeof hhmm !== "string" || !/^\d{2}:\d{2}$/.test(hhmm)) return -1;
+    const [h, m] = hhmm.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function showToast(message, duration = 2300) {
+    let host = document.getElementById("toastHost217");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "toastHost217";
+      host.className = "toast-host";
+      document.body.appendChild(host);
     }
-    try {
-        return await asyncFn();
-    } finally {
-        if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = originalHtml;
-        }
-    }
-}
-
-// ==========================================================================
-// 2. 登入防暴力猜測冷卻機制（5 次失敗鎖定 60 秒）
-// ==========================================================================
-
-export class LoginGuard {
-    constructor(scope = "frontend", maxAttempts = 5, lockSeconds = 60) {
-        this.storageKey = `loginGuard_217_${scope}`;
-        this.maxAttempts = maxAttempts;
-        this.lockSeconds = lockSeconds;
-        this._timer = null;
-    }
-
-    _read() {
-        try {
-            const raw = localStorage.getItem(this.storageKey);
-            return raw ? JSON.parse(raw) : { fails: 0, lockUntil: 0 };
-        } catch {
-            return { fails: 0, lockUntil: 0 };
-        }
-    }
-
-    _write(state) {
-        try {
-            localStorage.setItem(this.storageKey, JSON.stringify(state));
-        } catch {
-            // 忽略私密瀏覽限制
-        }
-    }
-
-    getRemainingSeconds() {
-        const state = this._read();
-        const diff = Math.ceil((state.lockUntil - Date.now()) / 1000);
-        return diff > 0 ? diff : 0;
-    }
-
-    isLocked() {
-        return this.getRemainingSeconds() > 0;
-    }
-
-    recordFailure() {
-        const state = this._read();
-        state.fails = (state.fails || 0) + 1;
-        let lockedNow = false;
-        if (state.fails >= this.maxAttempts) {
-            state.lockUntil = Date.now() + this.lockSeconds * 1000;
-            state.fails = 0;
-            lockedNow = true;
-        }
-        this._write(state);
-        return {
-            lockedNow,
-            remainingAttempts: Math.max(0, this.maxAttempts - state.fails),
-            lockSeconds: this.lockSeconds
-        };
-    }
-
-    reset() {
-        this._write({ fails: 0, lockUntil: 0 });
-    }
-
-    bindUI(lockBoxEl, submitBtnEl) {
-        if (!lockBoxEl || !submitBtnEl) return;
-        const update = () => {
-            const sec = this.getRemainingSeconds();
-            if (sec > 0) {
-                lockBoxEl.classList.add("active");
-                lockBoxEl.innerHTML = `🔒 嘗試次數過多，系統已暫時鎖定登入<br>請於 <strong>${sec}</strong> 秒後再試`;
-                submitBtnEl.disabled = true;
-            } else {
-                lockBoxEl.classList.remove("active");
-                lockBoxEl.innerHTML = "";
-                submitBtnEl.disabled = false;
-                if (this._timer) {
-                    clearInterval(this._timer);
-                    this._timer = null;
-                }
-            }
-        };
-        update();
-        if (this.getRemainingSeconds() > 0 && !this._timer) {
-            this._timer = setInterval(update, 1000);
-        }
-    }
-}
-
-// ==========================================================================
-// 3. 極簡 Toast 提示與背景主題管理器
-// ==========================================================================
-
-export function showToast(message, type = "info", duration = 2600) {
-    let container = document.getElementById("toastContainer");
-    if (!container) {
-        container = document.createElement("div");
-        container.id = "toastContainer";
-        document.body.appendChild(container);
-    }
-    const item = document.createElement("div");
-    item.className = `toast-item ${type}`;
-    const icon = type === "success" ? "check_circle" : type === "error" ? "error" : type === "warning" ? "warning" : "info";
-    item.innerHTML = `<span class="material-symbols-outlined" style="font-size:18px;margin:0;">${icon}</span><span>${escapeHTML(message)}</span>`;
-    container.appendChild(item);
-
+    const el = document.createElement("div");
+    el.className = "toast-item";
+    el.textContent = String(message || "");
+    host.appendChild(el);
     setTimeout(() => {
-        item.style.opacity = "0";
-        item.style.transform = "translateY(6px)";
-        item.style.transition = "opacity 0.2s, transform 0.2s";
-        setTimeout(() => item.remove(), 220);
-    }, duration);
-}
+      el.style.opacity = "0";
+      el.style.transform = "translateY(6px)";
+      el.style.transition = "all 0.18s ease";
+      setTimeout(() => el.remove(), 200);
+    }, Math.max(1000, duration));
+  }
 
-export function initBackgroundTheme(defaultTheme = "bg-theme-4") {
-    const saved = localStorage.getItem("bgTheme_217") || defaultTheme;
-    document.body.className = saved;
-    ensureBgSelectorModal();
-}
-
-export function changeBg(themeClass) {
-    document.body.className = themeClass;
-    localStorage.setItem("bgTheme_217", themeClass);
-    showToast("已套用背景主題", "success", 1600);
-}
-
-export function showBgSelector() {
-    ensureBgSelectorModal();
-    const modal = document.getElementById("bgSelectorModal");
-    if (modal) modal.classList.add("active");
-}
-
-export function closeBgSelector() {
-    const modal = document.getElementById("bgSelectorModal");
-    if (modal) modal.classList.remove("active");
-}
-
-function ensureBgSelectorModal() {
-    if (document.getElementById("bgSelectorModal")) return;
-    const modal = document.createElement("div");
-    modal.id = "bgSelectorModal";
-    modal.className = "modal-backdrop";
-    modal.innerHTML = `
-        <div class="modal-card" style="max-width:400px;">
-            <h2><span class="material-symbols-outlined">palette</span> 個性化背景選擇</h2>
-            <div class="bg-swatch-grid">
-                <div class="bg-swatch" onclick="changeBg('bg-theme-1')" title="雲霧淡紫" style="background:linear-gradient(135deg,#e3eeff 0%,#f3e7ff 100%);"></div>
-                <div class="bg-swatch" onclick="changeBg('bg-theme-2')" title="極簡純灰" style="background:linear-gradient(135deg,#fbfbfc 0%,#eceef1 100%);"></div>
-                <div class="bg-swatch" onclick="changeBg('bg-theme-3')" title="晴空微藍" style="background:linear-gradient(135deg,#e5d0fc 0%,#a5cffc 100%);"></div>
-                <div class="bg-swatch" onclick="changeBg('bg-theme-4')" title="冷霧銀灰" style="background:linear-gradient(135deg,#f6f8fb 0%,#d3dce8 100%);"></div>
-                <div class="bg-swatch" onclick="changeBg('bg-theme-5')" title="青草微綠" style="background:linear-gradient(135deg,#edf7ee 0%,#d2ebd4 100%);"></div>
-                <div class="bg-swatch" onclick="changeBg('bg-theme-6')" title="暖陽米橘" style="background:linear-gradient(135deg,#fff6ea 0%,#ffe4c2 100%);"></div>
-                <div class="bg-swatch" onclick="changeBg('bg-theme-7')" title="極簡小網格" style="background-color:#f8f9fa;background-image:linear-gradient(#e6e6eb 1px,transparent 1px),linear-gradient(90deg,#e6e6eb 1px,transparent 1px);background-size:14px 14px;"></div>
-                <div class="bg-swatch" onclick="changeBg('bg-theme-8')" title="文青點陣" style="background-color:#fff;background-image:radial-gradient(#d2d2d7 1.4px,transparent 1.4px);background-size:14px 14px;"></div>
-                <div class="bg-swatch" onclick="changeBg('bg-theme-9')" title="藍曬格線" style="background-color:#f2f5f9;background-image:linear-gradient(#d5e4f5 1px,transparent 1px),linear-gradient(90deg,#d5e4f5 1px,transparent 1px);background-size:18px 18px;"></div>
-            </div>
-            <button class="btn btn-secondary btn-full" style="margin-top:22px;" onclick="closeBgSelector()">完成並關閉</button>
-        </div>
-    `;
-    modal.addEventListener("click", (e) => {
-        if (e.target === modal) closeBgSelector();
-    });
-    document.body.appendChild(modal);
-}
-
-// ==========================================================================
-// 4. PWA 完備對應措施（Service Worker、離線偵測、iOS PNG 圖示、安裝引導）
-// ==========================================================================
-
-let deferredInstallPrompt = null;
-
-function generateAppleTouchIcon(appType) {
+  async function copyTextToClipboard(text) {
+    const str = String(text || "");
+    if (!str) return false;
     try {
-        const canvas = document.createElement("canvas");
-        canvas.width = 180;
-        canvas.height = 180;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-
-        ctx.fillStyle = "#111113";
-        ctx.fillRect(0, 0, 180, 180);
-
-        ctx.strokeStyle = "rgba(255,255,255,0.16)";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(10, 10, 160, 160);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "800 58px Inter, -apple-system, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("217", 90, 78);
-
-        ctx.fillStyle = appType === "admin" ? "#ffd43b" : "#a5d8ff";
-        ctx.font = "700 24px 'Noto Sans TC', sans-serif";
-        ctx.fillText(appType === "admin" ? "後台管理" : "午餐點餐", 90, 132);
-
-        const pngUrl = canvas.toDataURL("image/png");
-        let link = document.querySelector("link[rel='apple-touch-icon']");
-        if (!link) {
-            link = document.createElement("link");
-            link.rel = "apple-touch-icon";
-            document.head.appendChild(link);
-        }
-        link.href = pngUrl;
-    } catch {
-        // 忽略不支援 canvas 的環境
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(str);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = str;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return Boolean(ok);
+    } catch (_) {
+      return false;
     }
-}
+  }
 
-function setupOfflineBanner() {
-    let banner = document.getElementById("offlineBanner");
-    if (!banner) {
-        banner = document.createElement("div");
-        banner.id = "offlineBanner";
-        banner.innerHTML = `<span class="material-symbols-outlined" style="font-size:18px;margin:0;">wifi_off</span> 目前處於離線狀態，恢復連線後將自動同步最新資料`;
-        document.body.prepend(banner);
+  /* ===== 視覺風格與背景 ===== */
+  function getStyleTheme() {
+    const saved = localStorage.getItem(STORAGE_KEYS.styleTheme) || "minimal";
+    return STYLE_THEMES.some((t) => t.id === saved) ? saved : "minimal";
+  }
+
+  function getBgPreset() {
+    const saved = localStorage.getItem(STORAGE_KEYS.bgPreset) || "default";
+    return BG_PRESETS.some((b) => b.id === saved) ? saved : "default";
+  }
+
+  function applyVisualPreferences(styleTheme = null, bgPreset = null) {
+    const theme = styleTheme && STYLE_THEMES.some((t) => t.id === styleTheme) ? styleTheme : getStyleTheme();
+    const bg = bgPreset && BG_PRESETS.some((b) => b.id === bgPreset) ? bgPreset : getBgPreset();
+    localStorage.setItem(STORAGE_KEYS.styleTheme, theme);
+    localStorage.setItem(STORAGE_KEYS.bgPreset, bg);
+    document.documentElement.setAttribute("data-style-theme", theme);
+    document.body.classList.remove("bg-paper", "bg-grid", "bg-soft-warm");
+    if (bg === "paper") document.body.classList.add("bg-paper");
+    if (bg === "grid") document.body.classList.add("bg-grid");
+    if (bg === "soft-warm") document.body.classList.add("bg-soft-warm");
+    return { theme, bg };
+  }
+
+  /* ===== 未訂餐通知引擎（06:00 ~ 11:00，預設 10:05） ===== */
+  function clampNotifyTime(hhmm) {
+    const fallback = "10:05";
+    if (typeof hhmm !== "string" || !/^\d{2}:\d{2}$/.test(hhmm)) return fallback;
+    const [hStr, mStr] = hhmm.split(":");
+    let h = Number(hStr);
+    let m = Number(mStr);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return fallback;
+    m = Math.max(0, Math.min(59, Math.round(m)));
+    if (h < 6) return "06:00";
+    if (h > 11 || (h === 11 && m > 0)) return "11:00";
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  function getNotifyPreference() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.notifyPref) || "{}");
+      return {
+        enabled: raw.enabled !== undefined ? Boolean(raw.enabled) : true,
+        time: clampNotifyTime(raw.time || "10:05"),
+        weekdaysOnly: raw.weekdaysOnly !== undefined ? Boolean(raw.weekdaysOnly) : true
+      };
+    } catch (_) {
+      return { enabled: true, time: "10:05", weekdaysOnly: true };
     }
-    const syncOnlineStatus = () => {
-        if (navigator.onLine) {
-            banner.classList.remove("active");
-        } else {
-            banner.classList.add("active");
-        }
+  }
+
+  function saveNotifyPreference(partial = {}) {
+    const prev = getNotifyPreference();
+    const next = {
+      enabled: partial.enabled !== undefined ? Boolean(partial.enabled) : prev.enabled,
+      time: clampNotifyTime(partial.time !== undefined ? partial.time : prev.time),
+      weekdaysOnly: partial.weekdaysOnly !== undefined ? Boolean(partial.weekdaysOnly) : prev.weekdaysOnly
     };
-    window.addEventListener("online", () => {
-        syncOnlineStatus();
-        showToast("網路已恢復連線", "success");
-    });
-    window.addEventListener("offline", syncOnlineStatus);
-    syncOnlineStatus();
-}
+    localStorage.setItem(STORAGE_KEYS.notifyPref, JSON.stringify(next));
+    return next;
+  }
 
-function isRunningStandalone() {
-    return (
-        window.matchMedia("(display-mode: standalone)").matches ||
-        window.navigator.standalone === true
+  function hasNotifiedToday(dateStr) {
+    return (localStorage.getItem(STORAGE_KEYS.notifyLog) || "") === dateStr;
+  }
+
+  function markNotifiedToday(dateStr) {
+    localStorage.setItem(STORAGE_KEYS.notifyLog, String(dateStr || formatDateStr()));
+  }
+
+  async function requestNotificationPermission() {
+    if (!("Notification" in window)) return { supported: false, permission: "unsupported" };
+    if (Notification.permission === "granted") return { supported: true, permission: "granted" };
+    const res = await Notification.requestPermission();
+    return { supported: true, permission: res };
+  }
+
+  async function sendLocalLunchNotification({ title, body, tag = "lunch217-reminder", targetUrl = "./order.html" }) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return false;
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && typeof reg.showNotification === "function") {
+          await reg.showNotification(title, {
+            body,
+            tag,
+            renotify: true,
+            icon: "./icon-order.svg",
+            badge: "./icon-order.svg",
+            data: { url: targetUrl }
+          });
+          return true;
+        }
+      }
+      const n = new Notification(title, { body, tag, icon: "./icon-order.svg" });
+      n.onclick = function () {
+        window.focus();
+        if (targetUrl) window.location.href = targetUrl;
+      };
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // 四條件完整檢查（後台該日開關＋06:00~11:00且到點＋尚未訂餐＋今日未提醒）
+  async function evaluateAndFireLunchReminder({
+    dateStr = formatDateStr(),
+    restaurantName = "",
+    adminAllowNotify = false,
+    isOrderingOpen = true,
+    cutoffTime = "11:00",
+    hasValidOrderToday = false
+  }) {
+    const pref = getNotifyPreference();
+    if (!pref.enabled || !adminAllowNotify || !isOrderingOpen || hasValidOrderToday || !restaurantName) {
+      return { fired: false, reason: "condition_not_met" };
+    }
+    if (hasNotifiedToday(dateStr)) return { fired: false, reason: "already_notified" };
+
+    const nowMin = hhmmToMinutes(getNowHHMM());
+    const targetMin = hhmmToMinutes(pref.time);
+    const maxMin = Math.min(hhmmToMinutes("11:00"), hhmmToMinutes(cutoffTime) > 0 ? hhmmToMinutes(cutoffTime) : 660);
+    if (nowMin < 360 || nowMin > maxMin || nowMin < targetMin) {
+      return { fired: false, reason: "outside_window" };
+    }
+
+    const sent = await sendLocalLunchNotification({
+      title: "🍱 217 午餐提醒（還沒訂餐喔！）",
+      body: `今日餐廳：【${restaurantName}】｜記得在 ${cutoffTime} 前完成點餐，點擊立即進入菜單！`,
+      tag: `lunch217-${dateStr}`,
+      targetUrl: "./order.html"
+    });
+    if (sent) markNotifiedToday(dateStr);
+    return { fired: sent, reason: sent ? "sent" : "permission_denied" };
+  }
+
+  /* ===== 歷代排行榜：「定了幾天」精準運算（排除餐廳名誤混進餐點） ===== */
+  function computeDaysOrderedRankings(orders = [], knownRestaurantNames = []) {
+    const restNameSet = new Set(
+      (knownRestaurantNames || []).map((n) => String(n || "").trim()).filter(Boolean)
     );
-}
+    const restDaysMap = new Map();
+    const dishDaysMap = new Map();
+    const dishQtyMap = new Map();
 
-function setupPwaInstallGuide(appType) {
-    if (isRunningStandalone()) return;
-    const dismissKey = `pwaDismissed_217_${appType}`;
-    const dismissedAt = parseInt(localStorage.getItem(dismissKey) || "0", 10);
-    // 若使用者關閉提示，7 天內不再打擾
-    if (Date.now() - dismissedAt < 7 * 24 * 60 * 60 * 1000) return;
+    (orders || []).forEach((ord) => {
+      if (!ord || ord.status === "cancelled" || ord.status === "void" || ord.isAdjustment) return;
+      const dateStr = String(ord.date || "").slice(0, 10);
+      const restName = String(ord.restaurant || ord.restaurantName || "").trim();
+      if (!dateStr) return;
 
-    const ua = navigator.userAgent || "";
-    const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
-    const label = appType === "admin" ? "217午餐後台" : "217午餐點餐";
+      if (restName) {
+        restNameSet.add(restName);
+        if (!restDaysMap.has(restName)) restDaysMap.set(restName, new Set());
+        restDaysMap.get(restName).add(dateStr);
+      }
 
-    const renderBanner = (mode) => {
-        const banner = document.getElementById("pwaInstallBanner");
-        if (!banner) return;
-        if (mode === "ios") {
-            banner.innerHTML = `
-                <div>
-                    <strong>📱 將「${label}」加入主畫面</strong><br>
-                    <span style="opacity:0.85;">點選 Safari 下方分享按鈕 <strong>⎋</strong> → 選擇「<strong>加入主畫面</strong>」即可像 App 使用</span>
-                </div>
-                <div class="pwa-banner-actions">
-                    <button class="pwa-close-btn" onclick="dismissPwaBanner('${appType}')" aria-label="關閉"><span class="material-symbols-outlined" style="margin:0;">close</span></button>
-                </div>
-            `;
-            banner.classList.add("active");
-        } else if (mode === "android") {
-            banner.innerHTML = `
-                <div>
-                    <strong>📱 安裝「${label}」桌面 App</strong><br>
-                    <span style="opacity:0.85;">一鍵加入手機桌面，全螢幕開啟免找網址</span>
-                </div>
-                <div class="pwa-banner-actions">
-                    <button class="pwa-install-btn" onclick="installPwaNow()">安裝</button>
-                    <button class="pwa-close-btn" onclick="dismissPwaBanner('${appType}')" aria-label="關閉"><span class="material-symbols-outlined" style="margin:0;">close</span></button>
-                </div>
-            `;
-            banner.classList.add("active");
-        }
-    };
-
-    if (isIOS) {
-        renderBanner("ios");
-    }
-
-    window.addEventListener("beforeinstallprompt", (e) => {
-        e.preventDefault();
-        deferredInstallPrompt = e;
-        renderBanner("android");
+      const items = Array.isArray(ord.items) ? ord.items : [];
+      items.forEach((it) => {
+        const dishName = String(it?.name || it?.itemName || "").trim();
+        if (!dishName || restNameSet.has(dishName) || dishName === restName) return;
+        const qty = Math.max(1, safeInt(it?.qty ?? it?.quantity, 1));
+        if (!dishDaysMap.has(dishName)) dishDaysMap.set(dishName, new Set());
+        dishDaysMap.get(dishName).add(dateStr);
+        dishQtyMap.set(dishName, (dishQtyMap.get(dishName) || 0) + qty);
+      });
     });
 
-    window.addEventListener("appinstalled", () => {
-        const banner = document.getElementById("pwaInstallBanner");
-        if (banner) banner.classList.remove("active");
-        deferredInstallPrompt = null;
-        showToast(`「${label}」已成功安裝到桌面！`, "success");
-    });
-}
+    const restaurants = Array.from(restDaysMap.entries())
+      .map(([name, daysSet]) => ({ name, days: daysSet.size }))
+      .sort((a, b) => b.days - a.days || a.name.localeCompare(b.name, "zh-Hant"));
 
-export function initPWA(appType = "order") {
-    generateAppleTouchIcon(appType);
-    setupOfflineBanner();
-    setupPwaInstallGuide(appType);
+    const dishes = Array.from(dishDaysMap.entries())
+      .map(([name, daysSet]) => ({ name, days: daysSet.size, totalQty: dishQtyMap.get(name) || daysSet.size }))
+      .sort((a, b) => b.days - a.days || b.totalQty - a.totalQty || a.name.localeCompare(b.name, "zh-Hant"));
 
-    if ("serviceWorker" in navigator) {
-        window.addEventListener("load", async () => {
-            try {
-                const reg = await navigator.serviceWorker.register("./sw.js");
-                reg.addEventListener("updatefound", () => {
-                    const newWorker = reg.installing;
-                    if (!newWorker) return;
-                    newWorker.addEventListener("statechange", () => {
-                        if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                            newWorker.postMessage({ type: "SKIP_WAITING" });
-                            showToast("偵測到新版系統，已為您背景同步！", "info", 3200);
-                        }
-                    });
-                });
-            } catch (err) {
-                console.warn("Service Worker 註冊略過：", err);
-            }
+    return { restaurants, dishes };
+  }
+
+  /* ===== 花費趨勢多區間分桶（1w / 1m / 6m / 1y） ===== */
+  function buildSpendingTrendSeries(records = [], rangeKey = "1m", refDate = new Date()) {
+    const valid = (records || []).filter((r) => r && r.status !== "cancelled" && r.status !== "void" && !r.isAdjustment);
+    const today = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+    const points = [];
+
+    if (rangeKey === "1w" || rangeKey === "1m") {
+      const days = rangeKey === "1w" ? 7 : 30;
+      const dayTotals = new Map();
+      valid.forEach((r) => {
+        const key = String(r.date || "").slice(0, 10);
+        if (!key) return;
+        dayTotals.set(key, (dayTotals.get(key) || 0) + safeInt(r.total ?? r.amount, 0));
+      });
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = formatDateStr(d);
+        points.push({
+          key,
+          label: `${d.getMonth() + 1}/${d.getDate()}`,
+          value: dayTotals.get(key) || 0
         });
+      }
+    } else {
+      const months = rangeKey === "6m" ? 6 : 12;
+      const monthTotals = new Map();
+      valid.forEach((r) => {
+        const key = String(r.date || "").slice(0, 7);
+        if (!key) return;
+        monthTotals.set(key, (monthTotals.get(key) || 0) + safeInt(r.total ?? r.amount, 0));
+      });
+      for (let i = months - 1; i >= 0; i--) {
+        const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        points.push({
+          key,
+          label: `${d.getMonth() + 1}月`,
+          value: monthTotals.get(key) || 0
+        });
+      }
     }
-}
 
-export function triggerAppSync() {
-    if (!navigator.onLine) {
-        showToast("目前無網路連線，無法同步", "error");
-        return;
+    const totalSpent = points.reduce((s, p) => s + p.value, 0);
+    const activeCount = points.filter((p) => p.value > 0).length;
+    const avgSpent = activeCount > 0 ? Math.round(totalSpent / activeCount) : 0;
+    return { points, totalSpent, avgSpent, activeCount };
+  }
+
+  /* ===== 16 色圓餅圖渲染器（含下方可點擊切換圖例） ===== */
+  function renderPieChartWithLegend(chartElOrId, legendElOrId, rawItems = [], hiddenSet = new Set(), onToggle = null) {
+    const chartEl = typeof chartElOrId === "string" ? document.getElementById(chartElOrId) : chartElOrId;
+    const legendEl = typeof legendElOrId === "string" ? document.getElementById(legendElOrId) : legendElOrId;
+    if (!chartEl) return;
+
+    const items = (rawItems || [])
+      .filter((it) => safeInt(it.value) > 0)
+      .map((it, idx) => ({
+        label: String(it.label || "未命名"),
+        value: safeInt(it.value),
+        color: it.color || CHART_PALETTE[idx % CHART_PALETTE.length]
+      }));
+
+    const active = items.filter((it) => !hiddenSet.has(it.label));
+    const total = active.reduce((s, it) => s + it.value, 0);
+
+    if (!active.length || total <= 0) {
+      chartEl.innerHTML = `<div class="empty-state">尚無可顯示的餐廳比例資料</div>`;
+    } else {
+      const size = 192;
+      const cx = 96;
+      const cy = 96;
+      const r = 76;
+      const ir = 42;
+      if (active.length === 1) {
+        const one = active[0];
+        chartEl.innerHTML = `
+          <svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="display:block;margin:0 auto;">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${escapeHtml(one.color)}" />
+            <circle cx="${cx}" cy="${cy}" r="${ir}" fill="var(--surface)" />
+            <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="var(--ink)" font-size="15" font-weight="700">100%</text>
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--muted)" font-size="10.5">${escapeHtml(one.label.slice(0, 8))}</text>
+          </svg>`;
+      } else {
+        let angle = -Math.PI / 2;
+        const slices = active.map((it) => {
+          const frac = it.value / total;
+          const sweep = frac * Math.PI * 2;
+          const end = angle + sweep;
+          const large = sweep > Math.PI ? 1 : 0;
+          const x1 = cx + r * Math.cos(angle);
+          const y1 = cy + r * Math.sin(angle);
+          const x2 = cx + r * Math.cos(end);
+          const y2 = cy + r * Math.sin(end);
+          const ix1 = cx + ir * Math.cos(end);
+          const iy1 = cy + ir * Math.sin(end);
+          const ix2 = cx + ir * Math.cos(angle);
+          const iy2 = cy + ir * Math.sin(angle);
+          const d = `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${ix1.toFixed(2)} ${iy1.toFixed(2)} A ${ir} ${ir} 0 ${large} 0 ${ix2.toFixed(2)} ${iy2.toFixed(2)} Z`;
+          angle = end;
+          const pct = (frac * 100).toFixed(1);
+          return `<path d="${d}" fill="${escapeHtml(it.color)}" stroke="var(--surface)" stroke-width="1.5"><title>${escapeHtml(it.label)}：${it.value} 次 (${pct}%)</title></path>`;
+        }).join("");
+        chartEl.innerHTML = `
+          <svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="display:block;margin:0 auto;">
+            ${slices}
+            <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="var(--ink)" font-size="14" font-weight="700">${total} 餐</text>
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--muted)" font-size="10.5">點擊下方圖例篩選</text>
+          </svg>`;
+      }
     }
-    showToast("正在同步最新資料...", "info", 1200);
-    setTimeout(() => location.reload(), 250);
-}
 
-// 掛載給 HTML inline onclick 使用
-window.changeBg = changeBg;
-window.showBgSelector = showBgSelector;
-window.closeBgSelector = closeBgSelector;
-window.triggerAppSync = triggerAppSync;
+    if (legendEl) {
+      const grandTotal = items.reduce((s, it) => s + it.value, 0) || 1;
+      legendEl.className = "chart-legend-grid";
+      legendEl.innerHTML = items.map((it) => {
+        const isMuted = hiddenSet.has(it.label);
+        const pct = ((it.value / grandTotal) * 100).toFixed(0);
+        return `
+          <button type="button" class="chart-legend-btn ${isMuted ? "muted" : ""}" data-legend-label="${escapeHtml(it.label)}">
+            <span class="chart-swatch" style="background:${escapeHtml(it.color)}"></span>
+            <span>${escapeHtml(it.label)}</span>
+            <span class="mono muted">${it.value}次 (${pct}%)</span>
+          </button>`;
+      }).join("");
+      legendEl.querySelectorAll("[data-legend-label]").forEach((btn) => {
+        btn.onclick = () => {
+          const lbl = btn.getAttribute("data-legend-label");
+          if (hiddenSet.has(lbl)) hiddenSet.delete(lbl);
+          else hiddenSet.add(lbl);
+          renderPieChartWithLegend(chartEl, legendEl, rawItems, hiddenSet, onToggle);
+          if (typeof onToggle === "function") onToggle(hiddenSet);
+        };
+      });
+    }
+  }
 
-window.dismissPwaBanner = function (appType) {
-    localStorage.setItem(`pwaDismissed_217_${appType}`, String(Date.now()));
-    const banner = document.getElementById("pwaInstallBanner");
-    if (banner) banner.classList.remove("active");
-};
+  /* ===== 花費趨勢折線圖渲染器 ===== */
+  function renderTrendLineSvg(containerOrId, points = [], accentColor = "var(--accent)") {
+    const container = typeof containerOrId === "string" ? document.getElementById(containerOrId) : containerOrId;
+    if (!container) return;
+    if (!Array.isArray(points) || !points.length) {
+      container.innerHTML = `<div class="empty-state">此時間區間尚無花費紀錄</div>`;
+      return;
+    }
 
-window.installPwaNow = async function () {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    const banner = document.getElementById("pwaInstallBanner");
-    if (banner) banner.classList.remove("active");
-};
+    const w = 520;
+    const h = 196;
+    const padL = 44;
+    const padR = 16;
+    const padT = 18;
+    const padB = 34;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const maxVal = Math.max(50, ...points.map((p) => safeInt(p.value)));
+    const niceMax = Math.ceil(maxVal / 50) * 50;
+
+    const coords = points.map((p, idx) => ({
+      x: points.length === 1 ? padL + plotW / 2 : padL + (idx / (points.length - 1)) * plotW,
+      y: padT + plotH - (safeInt(p.value) / niceMax) * plotH,
+      label: p.label,
+      value: safeInt(p.value)
+    }));
+
+    const lineD = coords.map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(" ");
+    const areaD = `${lineD} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+    const yTicks = [0, 0.5, 1].map((ratio) => {
+      const val = Math.round(niceMax * ratio);
+      const y = padT + plotH - ratio * plotH;
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-dasharray="3 3" />
+              <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5">${val}</text>`;
+    }).join("");
+
+    const step = Math.max(1, Math.ceil(coords.length / 6));
+    const xLabels = coords.map((c, i) =>
+      i === 0 || i === coords.length - 1 || i % step === 0
+        ? `<text x="${c.x.toFixed(1)}" y="${h - 10}" text-anchor="middle" fill="var(--muted)" font-size="10.5">${escapeHtml(c.label)}</text>`
+        : ""
+    ).join("");
+
+    const dots = coords.map((c) => `
+      <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="${accentColor}" stroke="var(--surface)" stroke-width="1.5">
+        <title>${escapeHtml(c.label)}：$${c.value}</title>
+      </circle>`).join("");
+
+    container.innerHTML = `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
+        ${yTicks}
+        <path d="${areaD}" fill="${accentColor}" opacity="0.12" />
+        <path d="${lineD}" fill="none" stroke="${accentColor}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+        ${dots}
+        ${xLabels}
+      </svg>`;
+  }
+
+  /* ===== 催繳名單與店家叫餐文字產生器（含底部「共 X 份」） ===== */
+  function formatUnpaidReminderText({ restaurantName = "", dateStr = formatDateStr(), unpaidList = [] }) {
+    if (!unpaidList.length) return "";
+    const entries = unpaidList.map((u) => {
+      const seat = `${u.seat}號`;
+      if (safeInt(u.paid) > 0 && safeInt(u.diff) > 0) return `${seat}（差額 $${safeInt(u.diff)}）`;
+      return `${seat} $${safeInt(u.diff || u.total)}`;
+    });
+    const head = restaurantName ? `【217 午餐催繳｜${restaurantName} ${dateStr}】` : `【217 午餐催繳｜${dateStr}】`;
+    return `${head}\n尚未繳清（共 ${unpaidList.length} 位）：\n${entries.join("、")}\n請儘快找負責人繳費，謝謝！`;
+  }
+
+  function formatStoreOrderSummaryText({ restaurantName = "", dateStr = formatDateStr(), aggregatedItems = [], totalQty = 0, totalAmount = 0 }) {
+    const lines = [`【217 午餐訂購｜${restaurantName || "今日餐廳"} ${dateStr}】`];
+    aggregatedItems.forEach((it) => {
+      const sub = it.variants?.length
+        ? `（${it.variants.map((v) => `${v.label} ×${v.qty}`).join("、")}）`
+        : "";
+      lines.push(`・${it.name} ×${it.qty}${sub}`);
+    });
+    lines.push("--------------------");
+    lines.push(`總計：共 ${safeInt(totalQty)} 份 ｜ 總金額 $${safeInt(totalAmount)}`);
+    return lines.join("\n");
+  }
+
+  /* ===== PWA Service Worker 註冊 ===== */
+  function registerServiceWorker() {
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  }
+
+  // 初始化套用視覺主題
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => applyVisualPreferences());
+  } else {
+    applyVisualPreferences();
+  }
+
+  global.Lunch217Shared = {
+    APP_VERSION,
+    STYLE_THEMES,
+    BG_PRESETS,
+    CHART_PALETTE,
+    CHANGELOG,
+    escapeHtml,
+    safeInt,
+    formatDateStr,
+    addDays,
+    formatWeekdayZh,
+    isWeekdayDate,
+    getNowHHMM,
+    hhmmToMinutes,
+    showToast,
+    copyTextToClipboard,
+    getStyleTheme,
+    getBgPreset,
+    applyVisualPreferences,
+    clampNotifyTime,
+    getNotifyPreference,
+    saveNotifyPreference,
+    hasNotifiedToday,
+    markNotifiedToday,
+    requestNotificationPermission,
+    sendLocalLunchNotification,
+    evaluateAndFireLunchReminder,
+    computeDaysOrderedRankings,
+    buildSpendingTrendSeries,
+    renderPieChartWithLegend,
+    renderTrendLineSvg,
+    formatUnpaidReminderText,
+    formatStoreOrderSummaryText,
+    registerServiceWorker
+  };
+})(window);
