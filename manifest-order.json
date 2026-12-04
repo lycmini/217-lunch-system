@@ -1,17 +1,17 @@
 {
-  "name": "217 午餐後台管理",
-  "short_name": "217後台",
-  "description": "217 班級午餐訂購系統後台管理、排程通知、帳務對帳與統計報表",
-  "start_url": "./admin.html",
+  "name": "217午餐點餐系統",
+  "short_name": "217點餐",
+  "description": "217 班級午餐訂購、即時狀態查詢與個人帳務分析系統",
+  "start_url": "./order.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#161513",
-  "theme_color": "#161513",
+  "orientation": "portrait",
+  "background_color": "#f5f5f7",
+  "theme_color": "#111113",
   "icons": [
     {
-      "src": "./icon-admin.svg",
-      "sizes": "any",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23111113'/%3E%3Crect x='24' y='24' width='464' height='464' rx='92' fill='none' stroke='%23ffffff' stroke-opacity='0.14' stroke-width='8'/%3E%3Ctext x='256' y='245' text-anchor='middle' fill='%23ffffff' font-family='Inter,Arial,sans-serif' font-size='168' font-weight='800'%3E217%3C/text%3E%3Ctext x='256' y='370' text-anchor='middle' fill='%23a5d8ff' font-family='sans-serif' font-size='68' font-weight='700'%3E%E9%BB%9E%E9%A4%90%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192 512x512 any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
