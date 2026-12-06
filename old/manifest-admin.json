@@ -1,25 +1,25 @@
 {
-  "name": "217 午餐後台管理",
-  "short_name": "217 後台",
-  "description": "217 午餐訂購系統後台戰情、帳務對帳與排程通知工作台。",
+  "name": "217午餐後台管理系統",
+  "short_name": "217後台",
+  "description": "217 班級午餐訂單即時看板、備案危機處理、菜單管理與帳務中心",
   "start_url": "./admin.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#0f172a",
-  "lang": "zh-TW",
+  "orientation": "any",
+  "background_color": "#181614",
+  "theme_color": "#181614",
   "icons": [
     {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA1MTIgNTEyJz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9J2cnIHgxPScwJyB5MT0nMCcgeDI9JzEnIHkyPScxJz48c3RvcCBvZmZzZXQ9JzAlJyBzdG9wLWNvbG9yPScjMmIyNzI0Jy8+PHN0b3Agb2Zmc2V0PScxMDAlJyBzdG9wLWNvbG9yPScjMTgxNjE0Jy8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9JzUxMicgaGVpZ2h0PSc1MTInIHJ4PScxMTgnIGZpbGw9J3VybCgjZyknLz48cmVjdCB4PSczNCcgeT0nMzQnIHdpZHRoPSc0NDQnIGhlaWdodD0nNDQ0JyByeD0nOTAnIGZpbGw9J25vbmUnIHN0cm9rZT0nI2U2ZDFhOCcgc3Ryb2tlLW9wYWNpdHk9JzAuMjInIHN0cm9rZS13aWR0aD0nMycvPjx0ZXh0IHg9JzI1NicgeT0nMjYyJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJyBmaWxsPScjZjZmMmVhJyBmb250LWZhbWlseT0nR2VvcmdpYSwgVGltZXMgTmV3IFJvbWFuLCBzZXJpZicgZm9udC1zaXplPScxMzQnIGZvbnQtd2VpZ2h0PSc0MDAnIGxldHRlci1zcGFjaW5nPScxMic+MjE3PC90ZXh0PjxsaW5lIHgxPScyMjInIHkxPScyOTgnIHgyPScyOTAnIHkyPScyOTgnIHN0cm9rZT0nI2U2ZDFhOCcgc3Ryb2tlLW9wYWNpdHk9JzAuNDInIHN0cm9rZS13aWR0aD0nMicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHRleHQgeD0nMjU2JyB5PSczNTQnIHRleHQtYW5jaG9yPSdtaWRkbGUnIGZpbGw9JyNlNmQxYTgnIGZvbnQtZmFtaWx5PSdOb3RvIFNhbnMgVEMsIFBpbmdGYW5nIFRDLCBzYW5zLXNlcmlmJyBmb250LXNpemU9JzM0JyBmb250LXdlaWdodD0nNTAwJyBsZXR0ZXItc3BhY2luZz0nMTQnPuW+jOWPsDwvdGV4dD48L3N2Zz4=",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     },
     {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA1MTIgNTEyJz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9J2cnIHgxPScwJyB5MT0nMCcgeDI9JzEnIHkyPScxJz48c3RvcCBvZmZzZXQ9JzAlJyBzdG9wLWNvbG9yPScjMmIyNzI0Jy8+PHN0b3Agb2Zmc2V0PScxMDAlJyBzdG9wLWNvbG9yPScjMTgxNjE0Jy8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9JzUxMicgaGVpZ2h0PSc1MTInIGZpbGw9J3VybCgjZyknLz48dGV4dCB4PScyNTYnIHk9JzI2MCcgdGV4dC1hbmNob3I9J21pZGRsZScgZmlsbD0nI2Y2ZjJlYScgZm9udC1mYW1pbHk9J0dlb3JnaWEsIFRpbWVzIE5ldyBSb21hbiwgc2VyaWYnIGZvbnQtc2l6ZT0nMTI0JyBmb250LXdlaWdodD0nNDAwJyBsZXR0ZXItc3BhY2luZz0nMTAnPjIxNzwvdGV4dD48bGluZSB4MT0nMjI0JyB5MT0nMjk0JyB4Mj0nMjg4JyB5Mj0nMjk0JyBzdHJva2U9JyNlNmQxYTgnIHN0cm9rZS1vcGFjaXR5PScwLjQyJyBzdHJva2Utd2lkdGg9JzInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjx0ZXh0IHg9JzI1NicgeT0nMzQ4JyB0ZXh0LWFuY2hvcj0nbWlkZGxlJyBmaWxsPScjZTZkMWE4JyBmb250LWZhbWlseT0nTm90byBTYW5zIFRDLCBQaW5nRmFuZyBUQywgc2Fucy1zZXJpZicgZm9udC1zaXplPSczMicgZm9udC13ZWlnaHQ9JzUwMCcgbGV0dGVyLXNwYWNpbmc9JzEyJz7lvozlj7A8L3RleHQ+PC9zdmc+",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
