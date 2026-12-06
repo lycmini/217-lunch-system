@@ -10,10 +10,16 @@
   "theme_color": "#171a22",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23272c38'/%3E%3Cstop offset='100%25' stop-color='%23171a22'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='118' fill='url(%23g)'/%3E%3Crect x='34' y='34' width='444' height='444' rx='90' fill='none' stroke='%23f4f1ea' stroke-opacity='0.14' stroke-width='3'/%3E%3Ctext x='256' y='296' text-anchor='middle' fill='%23f4f1ea' font-family='Georgia,Times New Roman,serif' font-size='142' font-weight='400' letter-spacing='12'%3E217%3C/text%3E%3C/svg%3E",
-      "sizes": "192x192 512x512 any",
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA1MTIgNTEyJz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9J2cnIHgxPScwJyB5MT0nMCcgeDI9JzEnIHkyPScxJz48c3RvcCBvZmZzZXQ9JzAlJyBzdG9wLWNvbG9yPScjMjcyYzM4Jy8+PHN0b3Agb2Zmc2V0PScxMDAlJyBzdG9wLWNvbG9yPScjMTcxYTIyJy8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9JzUxMicgaGVpZ2h0PSc1MTInIHJ4PScxMTgnIGZpbGw9J3VybCgjZyknLz48cmVjdCB4PSczNCcgeT0nMzQnIHdpZHRoPSc0NDQnIGhlaWdodD0nNDQ0JyByeD0nOTAnIGZpbGw9J25vbmUnIHN0cm9rZT0nI2Y0ZjFlYScgc3Ryb2tlLW9wYWNpdHk9JzAuMTQnIHN0cm9rZS13aWR0aD0nMycvPjx0ZXh0IHg9JzI1NicgeT0nMjk2JyB0ZXh0LWFuY2hvcj0nbWlkZGxlJyBmaWxsPScjZjRmMWVhJyBmb250LWZhbWlseT0nR2VvcmdpYSwgVGltZXMgTmV3IFJvbWFuLCBzZXJpZicgZm9udC1zaXplPScxNDInIGZvbnQtd2VpZ2h0PSc0MDAnIGxldHRlci1zcGFjaW5nPScxMic+MjE3PC90ZXh0Pjwvc3ZnPg==",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA1MTIgNTEyJz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9J2cnIHgxPScwJyB5MT0nMCcgeDI9JzEnIHkyPScxJz48c3RvcCBvZmZzZXQ9JzAlJyBzdG9wLWNvbG9yPScjMjcyYzM4Jy8+PHN0b3Agb2Zmc2V0PScxMDAlJyBzdG9wLWNvbG9yPScjMTcxYTIyJy8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9JzUxMicgaGVpZ2h0PSc1MTInIGZpbGw9J3VybCgjZyknLz48dGV4dCB4PScyNTYnIHk9JzI5NCcgdGV4dC1hbmNob3I9J21pZGRsZScgZmlsbD0nI2Y0ZjFlYScgZm9udC1mYW1pbHk9J0dlb3JnaWEsIFRpbWVzIE5ldyBSb21hbiwgc2VyaWYnIGZvbnQtc2l6ZT0nMTMyJyBmb250LXdlaWdodD0nNDAwJyBsZXR0ZXItc3BhY2luZz0nMTAnPjIxNzwvdGV4dD48L3N2Zz4=",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
