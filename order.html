@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-TW" data-style-theme="minimal">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#111113">
+    <meta name="theme-color" content="#171a22">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="217點餐">
@@ -29,6 +29,30 @@
             align-items: center;
             gap: 6px;
             line-height: 1.5;
+        }
+        .analytics-charts-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+        @media (min-width: 720px) {
+            .analytics-charts-grid { grid-template-columns: 1fr 1fr; }
+        }
+        .chart-card-box {
+            background: var(--surface-subtle);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        .filter-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        @media (min-width: 640px) {
+            .filter-grid-2 { grid-template-columns: 1fr 1.3fr; }
         }
     </style>
 </head>
@@ -74,7 +98,11 @@
     <div class="header">
         <button class="menu-btn" onclick="toggleMenu()" aria-label="選單"><span class="material-symbols-outlined">menu</span></button>
         <div class="header-title">217 午餐訂購系統</div>
-        <button class="header-action-btn" onclick="triggerAppSync()" title="立即同步最新資料" aria-label="同步"><span class="material-symbols-outlined">refresh</span></button>
+        <div class="header-right-actions">
+            <button class="header-action-btn" onclick="showNotifySettingsPage()" title="未訂餐提醒設定" aria-label="提醒設定"><span class="material-symbols-outlined">notifications</span></button>
+            <button class="header-action-btn" onclick="showBgSelector()" title="風格與背景設定" aria-label="風格與背景"><span class="material-symbols-outlined">palette</span></button>
+            <button class="header-action-btn" onclick="triggerAppSync()" title="立即同步最新資料" aria-label="同步"><span class="material-symbols-outlined">refresh</span></button>
+        </div>
     </div>
 
     <div id="breadcrumbBar" class="breadcrumb" style="display:none;">
@@ -87,7 +115,7 @@
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <span>系統選單</span>
-            <span class="version-badge">v3.0.0</span>
+            <span class="version-badge">v3.1.0</span>
         </div>
         <div class="account-status">
             <div style="display:flex; align-items:center;"><span class="material-symbols-outlined" style="margin-right:6px;">account_circle</span> <span id="sidebarLoggedId">尚未登入</span></div>
@@ -97,14 +125,17 @@
         <ul class="sidebar-menu">
             <li><a href="javascript:void(0)" onclick="resumeOrderFlow(); toggleMenu();"><span class="material-symbols-outlined">restaurant_menu</span> 進行點餐 / 首頁</a></li>
             <li><a href="javascript:void(0)" onclick="showMenuOverview(); toggleMenu();"><span class="material-symbols-outlined">menu_book</span> 菜單總覽</a></li>
+            <li><a href="javascript:void(0)" onclick="showMyHistory(); toggleMenu();"><span class="material-symbols-outlined">history</span> 個人歷史紀錄與分析</a></li>
+            <li><a href="javascript:void(0)" onclick="showProposeMenuPage(); toggleMenu();"><span class="material-symbols-outlined">post_add</span> 推薦餐廳菜單</a></li>
             <li><a href="javascript:void(0)" onclick="showHistoryRank(); toggleMenu();"><span class="material-symbols-outlined">leaderboard</span> 歷代熱門排行榜</a></li>
             <li><a href="javascript:void(0)" onclick="showReviewPage(); toggleMenu();"><span class="material-symbols-outlined">star</span> 餐點評分</a></li>
             <li><a href="javascript:void(0)" onclick="showFeedbackPage(); toggleMenu();"><span class="material-symbols-outlined">forum</span> 意見反應 &amp; 許願池</a></li>
-            <li><a href="javascript:void(0)" onclick="showUpdateLog(); toggleMenu();"><span class="material-symbols-outlined">update</span> 網頁更新紀錄 <span class="version-badge">v3.0.0</span></a></li>
+            <li><a href="javascript:void(0)" onclick="showNotifySettingsPage(); toggleMenu();"><span class="material-symbols-outlined">notifications_active</span> 未訂餐提醒設定</a></li>
+            <li><a href="javascript:void(0)" onclick="showUpdateLog(); toggleMenu();"><span class="material-symbols-outlined">update</span> 網頁更新紀錄 <span class="version-badge">v3.1.0</span></a></li>
             <li><a href="javascript:void(0)" onclick="showInfoPage('相關校規 &amp; 服務條款', document.getElementById('tosTextContent').innerHTML); toggleMenu();"><span class="material-symbols-outlined">gavel</span> 相關校規 &amp; 服務條款</a></li>
             <li><a href="javascript:void(0)" onclick="showFaqPage(); toggleMenu();"><span class="material-symbols-outlined">help</span> 常見問題 (FAQ)</a></li>
             <li><a href="javascript:void(0)" onclick="showAboutPage(); toggleMenu();"><span class="material-symbols-outlined">info</span> 關於本站</a></li>
-            <li><a href="javascript:void(0)" onclick="showBgSelector(); toggleMenu();"><span class="material-symbols-outlined">palette</span> 個性化背景選擇</a></li>
+            <li><a href="javascript:void(0)" onclick="showBgSelector(); toggleMenu();"><span class="material-symbols-outlined">palette</span> 風格主題與背景選擇</a></li>
         </ul>
     </div>
 
@@ -116,10 +147,31 @@
             <p id="announcementMsg" style="font-weight:600; font-size:14.5px; margin:0; line-height:1.6;"></p>
         </div>
 
-        <!-- 1. 菜單總覽 -->
+        <!-- 輕量截止倒數提示條（截止前 20 分鐘且尚未訂餐才顯示） -->
+        <div id="cutoffCountdownBanner" class="countdown-banner">
+            <span class="material-symbols-outlined" style="margin:0;">schedule</span>
+            <span id="cutoffCountdownText"></span>
+        </div>
+
+        <!-- 1. 菜單總覽（v3.1.0 新增即時搜尋與推薦捷徑） -->
         <div class="card order-view" id="menuOverviewArea">
-            <h2><span class="material-symbols-outlined">menu_book</span> 菜單總覽 (檢視模式)</h2>
-            <select id="mo_restaurantSelect" onchange="renderMenuOverview(this.value)" style="margin-bottom:14px;"></select>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+                <h2 style="border:none; margin:0; padding:0;"><span class="material-symbols-outlined">menu_book</span> 菜單總覽 (檢視模式)</h2>
+                <button type="button" class="btn-school" onclick="showProposeMenuPage()">
+                    <span class="material-symbols-outlined" style="font-size:16px;margin:0;">post_add</span> 推薦新菜單
+                </button>
+            </div>
+
+            <div class="search-bar-wrap">
+                <span class="material-symbols-outlined search-icon">search</span>
+                <input type="text" id="overviewMenuSearch" placeholder="搜尋任意餐廳或餐點名稱（如：雞腿、乾麵、紅茶）..." oninput="setOverviewSearch(this.value)">
+                <button type="button" id="btnClearOverviewSearch" class="search-clear-btn" style="display:none;" onclick="setOverviewSearch('')" aria-label="清除搜尋">
+                    <span class="material-symbols-outlined" style="font-size:16px;margin:0;">close</span>
+                </button>
+            </div>
+
+            <select id="mo_restaurantSelect" onchange="renderMenuOverview(this.value)" style="margin-bottom:10px;"></select>
+            <div id="overviewSearchStats" style="display:none; font-size:12.5px; color:var(--ink-soft); margin-bottom:10px;"></div>
             <div id="mo_menuContainer" style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:12px; padding:14px; font-size:14.5px; line-height:1.8;"></div>
             <button class="btn btn-secondary btn-full" style="margin-top:18px;" onclick="gotoHome()">返回首頁</button>
         </div>
@@ -131,7 +183,88 @@
             <button class="btn btn-primary btn-full" style="margin-top:22px;" onclick="gotoHome()"><span class="material-symbols-outlined">arrow_back</span> 返回首頁</button>
         </div>
 
-        <!-- 3. 意見反應 & 許願池 -->
+        <!-- 3. 推薦餐廳菜單（v3.1.0 新增：新增／修改提案＋審核進度追蹤） -->
+        <div class="card order-view" id="proposeMenuArea">
+            <h2><span class="material-symbols-outlined">post_add</span> 推薦餐廳菜單（送交後台審核）</h2>
+            <p style="font-size:13.5px; color:var(--ink-soft); margin-top:0; line-height:1.6;">
+                發現好吃的新店家，或是現有菜單有調漲、缺漏品項？填寫後直接送至後台「推薦菜單接收站」，負責人審核微調後即可正式上架。
+            </p>
+
+            <div class="subtab-bar" style="margin-bottom:14px;">
+                <button type="button" class="subtab-btn active" id="propModeBtn-new" onclick="setProposeMode('new')">推薦新增餐廳</button>
+                <button type="button" class="subtab-btn" id="propModeBtn-edit" onclick="setProposeMode('edit')">建議修改現有菜單</button>
+            </div>
+
+            <div id="propTargetWrap" style="display:none; margin-bottom:10px;">
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px;">選擇要建議修改的餐廳（選取後自動帶入目前品項）：</label>
+                <select id="propTargetRestSelect" onchange="handleProposeTargetRestChange(this.value)" style="margin-bottom:0;"></select>
+            </div>
+
+            <label style="font-size:13px; font-weight:700; display:block; margin:10px 0 4px 0;">餐廳名稱：</label>
+            <input type="text" id="propRestName" maxlength="80" placeholder="例如：老街麵館">
+
+            <label style="font-size:13px; font-weight:700; display:block; margin:6px 0 4px 0;">推薦理由或修改說明（選填）：</label>
+            <input type="text" id="propNote" maxlength="200" placeholder="例如：出餐快又好吃，或某某品項價格調漲 5 元">
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin:14px 0 8px 0;">
+                <strong style="font-size:13.5px;">品項清單（分類 / 品項名稱 / 價格 / 客製化選項）：</strong>
+                <button type="button" class="btn-school" onclick="addProposeRow()">+ 新增一列</button>
+            </div>
+            <div id="propItemRows"></div>
+
+            <button type="button" class="btn btn-primary btn-full" id="btnSubmitProposal" style="margin-top:14px;" onclick="submitMenuProposal()">
+                <span class="material-symbols-outlined">send</span> 送出推薦菜單提案
+            </button>
+
+            <div style="margin-top:24px; border-top:1.5px solid var(--border); padding-top:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <h3 style="margin:0; font-size:15px;">我的推薦審核進度</h3>
+                    <button type="button" class="btn-school" onclick="loadMyProposals()">重整進度</button>
+                </div>
+                <div id="myProposalsList" style="font-size:13.5px; color:var(--ink-soft);">載入中...</div>
+            </div>
+
+            <button class="btn btn-secondary btn-full" style="margin-top:16px;" onclick="gotoHome()">返回首頁</button>
+        </div>
+
+        <!-- 4. 未訂餐提醒設定（v3.1.0 新增：06:00~11:00 自訂＋權限＋測試） -->
+        <div class="card order-view" id="notifySettingsArea">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+                <h2 style="border:none; margin:0; padding:0;"><span class="material-symbols-outlined">notifications_active</span> 未訂餐提醒設定</h2>
+                <span id="notifyPermBadge" class="status-pill info">檢查權限中</span>
+            </div>
+
+            <p style="font-size:13.5px; color:var(--ink-soft); margin-top:0; line-height:1.6;">
+                只在<strong>後台開啟當日提醒</strong>、且你在設定時間前<strong>尚未完成點餐</strong>時才會跳出提醒，並直接顯示今日訂購餐廳名稱。
+            </p>
+
+            <div id="notifyAdminStatusHint" style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:10px; padding:10px 14px; font-size:13px; margin-bottom:14px;"></div>
+
+            <label style="display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--surface-subtle); margin-bottom:14px; cursor:pointer;">
+                <input type="checkbox" id="notifyEnabledCheck" onchange="handleNotifyPrefChange()" style="width:18px; height:18px; margin:0; accent-color:var(--ink);">
+                <span style="font-size:14px; font-weight:700;">啟用每日未訂餐通知提醒</span>
+            </label>
+
+            <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:6px;">自訂提醒時間（限 06:00 ～ 11:00，預設 10:05）：</label>
+            <input type="time" id="notifyTimeInput" min="06:00" max="11:00" value="10:05" onchange="handleNotifyPrefChange()">
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+                <button type="button" class="btn btn-outline" style="flex:1; margin:0;" onclick="requestNotifyPermUI()">
+                    <span class="material-symbols-outlined">vpn_key</span> 授權通知權限
+                </button>
+                <button type="button" class="btn btn-primary" style="flex:1; margin:0;" onclick="sendTestNotifyUI()">
+                    <span class="material-symbols-outlined">send</span> 發送測試通知
+                </button>
+            </div>
+
+            <div style="font-size:12.5px; color:var(--ink-muted); margin-top:14px; line-height:1.6;">
+                提示：iPhone / iPad 需先透過 Safari「分享 → 加入主畫面」安裝為桌面 App 並允許通知，提醒才會正常送達。
+            </div>
+
+            <button class="btn btn-secondary btn-full" style="margin-top:18px;" onclick="gotoHome()">返回首頁</button>
+        </div>
+
+        <!-- 5. 意見反應 & 許願池 -->
         <div class="card order-view" id="feedbackPageArea">
             <h2><span class="material-symbols-outlined">forum</span> 意見反應 &amp; 許願池</h2>
             <div style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border); margin-bottom:20px;">
@@ -150,7 +283,7 @@
             <button class="btn btn-secondary btn-full" style="margin-top:14px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <!-- 4. 餐點評分 -->
+        <!-- 6. 餐點評分 -->
         <div class="card order-view" id="reviewPageArea">
             <h2><span class="material-symbols-outlined">star</span> 餐點評分</h2>
             <button class="btn btn-outline btn-full" style="margin-top:4px;" onclick="fetchOrdersForReview()"><span class="material-symbols-outlined">search</span> 查詢我的近期餐點</button>
@@ -204,7 +337,7 @@
             <button class="btn btn-secondary btn-full" style="margin-top:16px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <!-- 5. 備案統一看板 -->
+        <!-- 7. 備案統一看板 -->
         <div class="card order-view" id="planBDashboard" style="border:1.5px solid var(--ink);">
             <h2 style="justify-content:center; border:none; margin-bottom:4px;"><span class="material-symbols-outlined" style="color:var(--danger);">emergency</span> 統一備案名單與補退款</h2>
             <div style="text-align:center; margin-bottom:14px; font-size:15.5px;">今日改訂：<strong id="pbMealDisplay"></strong>（$<strong id="pbPriceDisplay" class="num"></strong>）</div>
@@ -221,7 +354,7 @@
             </div>
         </div>
 
-        <!-- 6. 鎖定畫面（非點餐時段仍可查詢狀態與歷史） -->
+        <!-- 8. 鎖定畫面（非點餐時段仍可查詢狀態、歷史、菜單與評分） -->
         <div id="lockedScreen" class="card order-view" style="text-align:center; padding:36px 22px;">
             <span class="material-symbols-outlined" style="font-size:44px; color:var(--ink); margin-bottom:8px; display:block;">lock</span>
             <h2 style="justify-content:center; border:none; margin-bottom:6px;">目前無法點餐</h2>
@@ -234,22 +367,36 @@
                 <button class="btn btn-outline" style="flex:1;" onclick="showMenuOverview()">預覽菜單</button>
                 <button class="btn btn-outline" style="flex:1;" onclick="showReviewPage()">填寫評分</button>
             </div>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+                <button class="btn btn-outline" style="flex:1;" onclick="showProposeMenuPage()">推薦菜單</button>
+                <button class="btn btn-outline" style="flex:1;" onclick="showNotifySettingsPage()">提醒設定</button>
+            </div>
         </div>
 
-        <!-- 7. 網頁更新紀錄 (v2.0.0 ~ v3.0.0 完整保留) -->
+        <!-- 9. 網頁更新紀錄 (v2.0.0 ~ v3.1.0 完整保留) -->
         <div class="card order-view" id="updateLogArea">
             <h2><span class="material-symbols-outlined">update</span> 網頁更新紀錄</h2>
             <div style="margin-top:12px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
-                    <h3 style="margin:0; font-size:15.5px;">v3.0.0 極簡精品改版、PWA App 化與一鍵帶入上次點法 <span style="background:var(--danger);color:#fff;font-size:11px;padding:2px 7px;border-radius:10px;margin-left:6px;">最新</span></h3>
+                    <h3 style="margin:0; font-size:15.5px;">v3.1.0 菜單即時搜尋、16 色分析圖表、推薦菜單與未訂餐提醒 <span style="background:var(--danger);color:#fff;font-size:11px;padding:2px 7px;border-radius:10px;margin-left:6px;">最新</span></h3>
                     <span style="font-size:13px; color:var(--ink-muted);">2026-12</span>
                 </div>
                 <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                    <li>⚡ <strong>一鍵帶入上次點法：</strong> 依座號與餐廳記憶上次的品項與客製化勾選，自動跳過暫不開放品項並套用最新價格。</li>
-                    <li>🚫 <strong>暫不開放品項提示：</strong> 期間限定或售完品項保留顯示但呈反灰鎖定，明確標示「現在不開放此品項」。</li>
-                    <li>📡 <strong>當日訂單即時同步：</strong> 後台更新已付金額或結清狀態時，前台「當日狀態」畫面自動即時更新免手動重整。</li>
-                    <li>📱 <strong>PWA 桌面 App 與防呆：</strong> 支援 iOS / Android 加入主畫面、Network-First 防舊快取、斷網提示與借手機快速切換帳號。</li>
-                    <li>🛡️ <strong>資安防護全面升級：</strong> 登入防爆破 60 秒冷卻鎖定、防 XSS 純文字渲染與送單前依雲端菜單重新核算金額。</li>
+                    <li><strong>今日菜單與菜單總覽即時搜尋：</strong> 輸入關鍵字即可即時篩選並標亮命中餐點，附點過次數歷史提示與截止前 20 分鐘倒數提醒。</li>
+                    <li><strong>個人歷史篩選與圖表全面升級：</strong> 支援依餐廳、關鍵字、結算狀態交叉篩選與星等評分連動；圓餅圖升級為 16 色不撞色（圖例移至下方可點擊篩選），花費趨勢支援一週／一個月／半年／一年四區間切換。</li>
+                    <li><strong>推薦餐廳菜單提案：</strong> 可直接推薦新店或建議修改現有菜單並追蹤審核進度。</li>
+                    <li><strong>可調整式未訂餐提醒：</strong> 支援於 06:00～11:00 自訂提醒時間（預設 10:05），於通知顯示今日餐廳名稱。</li>
+                    <li><strong>歷代排行榜改為「定了幾天」與四款風格主題：</strong> 修復餐廳名稱誤算，並新增極簡精品／暖陽手作／青檸清爽／深夜靜謐四款主題與柔和 217 桌面圖示。</li>
+                </ul>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
+                    <h3 style="margin:0; font-size:15px; color:var(--ink-soft);">v3.0.0 極簡精品改版、PWA App 化與一鍵帶入上次點法</h3>
+                    <span style="font-size:13px; color:var(--ink-muted);">2026-12</span>
+                </div>
+                <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
+                    <li><strong>一鍵帶入上次點法：</strong> 依座號與餐廳記憶上次的品項與客製化勾選，自動跳過暫不開放品項並套用最新價格。</li>
+                    <li><strong>暫不開放品項提示：</strong> 期間限定或售完品項保留顯示但呈反灰鎖定。</li>
+                    <li><strong>當日訂單即時同步與資安防護：</strong> 後台結清即時更新畫面、登入防爆破 60 秒鎖定、送單前依雲端菜單重新核算金額。</li>
                 </ul>
 
                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
@@ -257,28 +404,17 @@
                     <span style="font-size:13px; color:var(--ink-muted);">2026-10</span>
                 </div>
                 <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                    <li>🎯 <strong>視覺化客製模組雙向相容：</strong> 全面支援勾選式客製化模組並相容舊版菜單設定。</li>
-                    <li>🔄 <strong>當日狀態與歷史帳務同步：</strong> 自動納入後台事後退補紀錄與實收金額修正。</li>
+                    <li><strong>視覺化客製模組雙向相容：</strong> 全面支援勾選式客製化模組並相容舊版菜單設定。</li>
+                    <li><strong>當日狀態與歷史帳務同步：</strong> 自動納入後台事後退補紀錄與實收金額修正。</li>
                 </ul>
 
                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
-                    <h3 style="margin:0; font-size:15px; color:var(--ink-soft);">v2.6.5 帳務引擎進化與 Teacher 帳號開通</h3>
+                    <h3 style="margin:0; font-size:15px; color:var(--ink-soft);">v2.6.0 - v2.6.5 帳務同步、Teacher 帳號與五星評分</h3>
                     <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
                 </div>
                 <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                    <li>🧮 <strong>帳務餘額 100% 同步：</strong> 前台個人餘額與後台班級帳本完全一致。</li>
-                    <li>🧑‍🏫 <strong>Teacher 帳號開通：</strong> 新增 <code>teacher</code> 專屬帳號。</li>
-                </ul>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
-                    <h3 style="margin:0; font-size:15px; color:var(--ink-soft);">v2.6.0 - v2.6.4 無痛修改、五星評分與非點餐時段解鎖</h3>
-                    <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
-                </div>
-                <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                    <li>🔓 <strong>非點餐時段解鎖：</strong> 超過 11:00 依然可登入查詢當日狀態與歷史分析。</li>
-                    <li>📝 <strong>訂單無痛修改：</strong> 修改訂單可完整保留原餐點與客製化選項繼續加減。</li>
-                    <li>⭐ <strong>五星評分系統：</strong> 進化為 Google 級五顆星直覺點擊評分介面。</li>
-                    <li>🎨 <strong>全新紋理背景：</strong> 新增極簡小網格、文青點陣、藍曬大格線。</li>
+                    <li><strong>非點餐時段解鎖與無痛修改：</strong> 超過 11:00 仍可查紀錄，修改訂單完整保留原餐點與客製化選項。</li>
+                    <li><strong>五星評分與 <code>teacher</code> 帳號：</strong> 升級為 Google 級五顆星評分並開通導師帳號。</li>
                 </ul>
 
                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px; margin-top:22px;">
@@ -286,16 +422,16 @@
                     <span style="font-size:13px; color:var(--ink-muted);">2026-09</span>
                 </div>
                 <ul style="font-size:14px; line-height:1.8; color:var(--ink-soft); padding-left:20px; margin-top:0;">
-                    <li>🛒 <strong>迷你購物車與單品刪除：</strong> 支援右下角上拉購物車與客製化頁單品移除防呆。</li>
-                    <li>☁️ <strong>雲端資料庫與歷史大數據：</strong> 導入 Firebase 雲端同步、個人消費圖表、菜單總覽、評分與許願池。</li>
+                    <li><strong>核心功能上線：</strong> 導入 Firebase 雲端同步、迷你購物車、個人消費圖表、菜單總覽、評分與許願池。</li>
                 </ul>
             </div>
             <button class="btn btn-secondary btn-full" style="margin-top:18px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <!-- 8. 歷代排行榜 -->
+        <!-- 10. 歷代排行榜（單位：定了幾天） -->
         <div class="card order-view" id="historyModal">
-            <h2><span class="material-symbols-outlined">leaderboard</span> 歷代排行榜總計</h2>
+            <h2><span class="material-symbols-outlined">leaderboard</span> 歷代排行榜總計（單位：定了幾天）</h2>
+            <p style="font-size:13px; color:var(--ink-soft); margin-top:0; margin-bottom:14px;">精準計算全班實際訂購天數，同日不重複灌水，亦不混入餐廳名稱。</p>
             <div style="display:flex; gap:10px; margin-bottom:14px;">
                 <button class="btn btn-primary" id="btnRankItems" style="margin:0; flex:1;" onclick="switchRank('items')">熱門餐點</button>
                 <button class="btn btn-outline" id="btnRankRests" style="margin:0; flex:1;" onclick="switchRank('rests')">人氣餐廳</button>
@@ -305,44 +441,86 @@
             <button class="btn btn-secondary btn-full" style="margin-top:18px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <!-- 9. 個人歷史紀錄與大數據分析 -->
+        <!-- 11. 個人歷史紀錄與大數據分析（v3.1.0 篩選＋16色圓餅＋四區間趨勢＋星等連動） -->
         <div class="card order-view" id="personalHistoryArea">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                <h2 style="border:none; margin:0; padding:0;"><span class="material-symbols-outlined">history</span> 歷史紀錄與分析</h2>
-                <span class="user-badge" id="ph_studentId"></span>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+                <h2 style="border:none; margin:0; padding:0;"><span class="material-symbols-outlined">history</span> 歷史紀錄與大數據分析</h2>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" id="btnClearAllPhFilters" class="btn-school" style="display:none;" onclick="resetHistoryFilters()">清除篩選</button>
+                    <span class="user-badge" id="ph_studentId"></span>
+                </div>
+            </div>
+
+            <!-- 篩選列：餐廳＋關鍵字＋狀態 -->
+            <div class="filter-grid-2">
+                <select id="ph_restFilter" onchange="setHistoryRestFilter(this.value)" style="margin:0;">
+                    <option value="ALL">全部餐廳</option>
+                </select>
+                <div class="search-bar-wrap" style="margin:0;">
+                    <span class="material-symbols-outlined search-icon">search</span>
+                    <input type="text" id="ph_searchInput" placeholder="搜尋餐點、備註、作廢、退款..." oninput="setHistorySearch(this.value)">
+                    <button type="button" id="btnClearPhSearch" class="search-clear-btn" style="display:none;" onclick="setHistorySearch('')" aria-label="清除搜尋">
+                        <span class="material-symbols-outlined" style="font-size:16px;margin:0;">close</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="pill-bar" id="phStatusPills" style="margin-bottom:10px;">
+                <button type="button" class="pill active" data-phs="all" onclick="setHistoryStatusFilter('all')">全部</button>
+                <button type="button" class="pill" data-phs="settled" onclick="setHistoryStatusFilter('settled')">已結清</button>
+                <button type="button" class="pill" data-phs="pending" onclick="setHistoryStatusFilter('pending')">未付 / 差額 / 應退</button>
+                <button type="button" class="pill" data-phs="void" onclick="setHistoryStatusFilter('void')">已作廢</button>
+            </div>
+
+            <div id="ph_filterSummary" style="font-size:12.5px; color:var(--ink-soft); background:var(--surface-subtle); border:1px solid var(--border); border-radius:10px; padding:8px 12px; margin-bottom:14px;"></div>
+
+            <!-- 大數據與帳務分析儀表板 -->
+            <div id="analyticsDashboard" style="display:none; margin-bottom:22px;">
+                <div class="stats-grid" style="margin-top:0; margin-bottom:16px;">
+                    <div class="stat-box"><div id="statLbl1" style="font-size:12.5px; color:var(--ink-soft); font-weight:600;">本月累積</div><div class="stat-value" id="monthlyTotalSpent">$0</div></div>
+                    <div class="stat-box"><div id="statLbl2" style="font-size:12.5px; color:var(--ink-soft); font-weight:600;">每餐均價</div><div class="stat-value" id="avgMealCost">$0</div></div>
+                    <div class="stat-box"><div id="statLbl3" style="font-size:12.5px; color:var(--ink-soft); font-weight:600;">最愛吃的一家</div><div class="stat-value" id="favoriteRest" style="font-size:15px;">-</div></div>
+                    <div class="stat-box" style="border:1.5px solid var(--ink);"><div style="font-size:12.5px; color:var(--ink); font-weight:700;">全站個人總帳戶餘額</div><div class="stat-value" id="personalBalance" style="font-size:16.5px;">-</div></div>
+                </div>
+                <div id="singleRestHint" style="display:none; font-size:12px; color:var(--ink-muted); margin:-10px 0 14px 2px;"></div>
+
+                <div class="analytics-charts-grid">
+                    <div class="chart-card-box">
+                        <h3 style="font-size:14px; margin:0 0 8px 0; text-align:center;">餐廳比例分析（點擊下方圖例可隱藏）</h3>
+                        <div style="position:relative; height:245px;">
+                            <canvas id="restaurantPieChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card-box">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                            <h3 style="font-size:14px; margin:0;">花費趨勢</h3>
+                            <span id="trendRangeMeta" class="num" style="font-size:12px; color:var(--ink-muted); font-weight:600;"></span>
+                        </div>
+                        <div class="subtab-bar" style="margin-bottom:10px; padding:3px;">
+                            <button type="button" class="subtab-btn" id="trendBtn-1w" style="padding:5px 8px; font-size:12px;" onclick="setTrendRange('1w')">一週</button>
+                            <button type="button" class="subtab-btn active" id="trendBtn-1m" style="padding:5px 8px; font-size:12px;" onclick="setTrendRange('1m')">一個月</button>
+                            <button type="button" class="subtab-btn" id="trendBtn-6m" style="padding:5px 8px; font-size:12px;" onclick="setTrendRange('6m')">半年</button>
+                            <button type="button" class="subtab-btn" id="trendBtn-1y" style="padding:5px 8px; font-size:12px;" onclick="setTrendRange('1y')">一年</button>
+                        </div>
+                        <div style="position:relative; height:205px;">
+                            <canvas id="spendingLineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <h3 style="margin-top:0; border-bottom:1px solid var(--border); padding-bottom:8px; font-size:15px;">詳細訂單明細</h3>
             <div class="table-responsive">
                 <table>
-                    <thead><tr><th>日期</th><th>餐廳/餐點</th><th>交易狀態紀錄</th></tr></thead>
+                    <thead><tr><th>日期</th><th>餐廳/餐點</th><th>交易與評分狀態</th></tr></thead>
                     <tbody id="ph_tableBody"></tbody>
                 </table>
             </div>
 
-            <div id="analyticsDashboard" style="display:none; margin-top:26px; border-top:1.5px solid var(--ink); padding-top:20px;">
-                <h3 style="margin-top:0; margin-bottom:12px; font-size:15.5px;">大數據與帳務分析</h3>
-                <div class="stats-grid" style="margin-bottom:18px;">
-                    <div class="stat-box"><div style="font-size:12.5px; color:var(--ink-soft); font-weight:600;">本月累積</div><div class="stat-value" id="monthlyTotalSpent">$0</div></div>
-                    <div class="stat-box"><div style="font-size:12.5px; color:var(--ink-soft); font-weight:600;">每餐均價</div><div class="stat-value" id="avgMealCost">$0</div></div>
-                    <div class="stat-box"><div style="font-size:12.5px; color:var(--ink-soft); font-weight:600;">最愛吃的一家</div><div class="stat-value" id="favoriteRest" style="font-size:15.5px;">-</div></div>
-                    <div class="stat-box" style="border:1.5px solid var(--ink);"><div style="font-size:12.5px; color:var(--ink); font-weight:700;">個人總帳戶餘額</div><div class="stat-value" id="personalBalance" style="font-size:17px;">-</div></div>
-                </div>
-                <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:10px;">
-                    <div style="flex:1; min-width:200px; background:var(--surface-subtle); padding:14px; border-radius:12px; border:1px solid var(--border);">
-                        <h3 style="font-size:13.5px; margin-top:0; text-align:center;">餐廳比例</h3>
-                        <canvas id="restaurantPieChart" style="max-height:195px;"></canvas>
-                    </div>
-                    <div style="flex:1; min-width:200px; background:var(--surface-subtle); padding:14px; border-radius:12px; border:1px solid var(--border);">
-                        <h3 style="font-size:13.5px; margin-top:0; text-align:center;">近期花費趨勢</h3>
-                        <canvas id="spendingLineChart" style="max-height:195px;"></canvas>
-                    </div>
-                </div>
-            </div>
             <button class="btn btn-secondary btn-full" style="margin-top:20px;" onclick="gotoHome()">返回首頁</button>
         </div>
 
-        <!-- 10. 首頁入口 (Auth Area) -->
+        <!-- 12. 首頁入口 (Auth Area) -->
         <div class="card order-view" id="authArea">
             <div style="border-bottom:1px solid var(--border); padding-bottom:22px; margin-bottom:22px;">
                 <h2 style="border:none; justify-content:center; margin-bottom:12px;"><span class="material-symbols-outlined">restaurant</span> 我要點餐</h2>
@@ -354,22 +532,36 @@
                 <button class="btn btn-primary btn-full" id="enterMenuBtn" style="padding:15px; font-size:15.5px;" onclick="verifyStudent()">點此進入菜單 <span class="material-symbols-outlined" style="font-size:18px;margin:0;">arrow_forward</span></button>
             </div>
             <div>
-                <h2 style="border:none; justify-content:center; margin-bottom:12px;"><span class="material-symbols-outlined">search</span> 查詢狀態與紀錄</h2>
+                <h2 style="border:none; justify-content:center; margin-bottom:12px;"><span class="material-symbols-outlined">search</span> 查詢狀態與更多功能</h2>
                 <div style="display:flex; gap:10px;">
                     <button class="btn btn-outline" style="flex:1;" onclick="checkStatusQuick()">當日狀態</button>
                     <button class="btn btn-outline" style="flex:1;" onclick="showMyHistory()">歷史紀錄與分析</button>
                 </div>
+                <div style="display:flex; gap:10px; margin-top:4px;">
+                    <button class="btn btn-outline" style="flex:1;" onclick="showProposeMenuPage()">推薦餐廳菜單</button>
+                    <button class="btn btn-outline" style="flex:1;" onclick="showNotifySettingsPage()">未訂餐提醒</button>
+                </div>
             </div>
         </div>
 
-        <!-- 11. 菜單點餐區 -->
-        <div id="menuArea" class="order-view" style="padding-bottom:90px;">
+        <!-- 13. 菜單點餐區（v3.1.0 新增即時搜尋＋點過次數提示） -->
+        <div id="menuArea" class="order-view" style="padding-bottom:96px;">
             <div id="categoryNav" class="category-nav"></div>
-            <div style="background:var(--ink); color:#fff; padding:13px 16px; border-radius:12px; text-align:center; font-weight:700; margin-bottom:14px; font-size:15px;">
+            <div style="background:var(--header-bg); color:var(--header-ink); padding:13px 16px; border-radius:12px; text-align:center; font-weight:700; margin-bottom:12px; font-size:15px;">
                 今日餐廳：<span id="displayRestaurant">載入中...</span>
             </div>
 
-            <!-- ⚡ 一鍵帶入上次在這家店的點法 -->
+            <!-- 即時搜尋今日菜單 -->
+            <div class="search-bar-wrap">
+                <span class="material-symbols-outlined search-icon">search</span>
+                <input type="text" id="todayMenuSearch" placeholder="即時搜尋今日餐點（例如：排骨、雞腿、紅茶）..." oninput="setTodayMenuSearch(this.value)">
+                <button type="button" id="btnClearTodaySearch" class="search-clear-btn" style="display:none;" onclick="setTodayMenuSearch('')" aria-label="清除搜尋">
+                    <span class="material-symbols-outlined" style="font-size:16px;margin:0;">close</span>
+                </button>
+            </div>
+            <div id="todaySearchStats" style="display:none; font-size:12.5px; color:var(--ink-soft); margin:-4px 0 12px 2px;"></div>
+
+            <!-- 一鍵帶入上次在這家店的點法 -->
             <div id="repeatOrderBanner" class="repeat-order-banner">
                 <div style="flex:1; min-width:0;">
                     <div style="font-size:13.5px; font-weight:800; color:var(--ink); display:flex; align-items:center; gap:4px;">
@@ -403,7 +595,7 @@
             </div>
         </div>
 
-        <!-- 12. 客製化選擇區 -->
+        <!-- 14. 客製化選擇區 -->
         <div class="card order-view" id="customizeArea">
             <h2><span class="material-symbols-outlined">tune</span> 選擇客製化 / 套餐選項</h2>
             <div style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border); margin-bottom:18px;">
@@ -415,7 +607,7 @@
 
             <div id="dynamicOptions"></div>
 
-            <label style="font-weight:700; color:var(--ink); display:block; margin:18px 0 6px 0; font-size:14.5px;">📝 全單備註（給店家的特殊需求）：</label>
+            <label style="font-weight:700; color:var(--ink); display:block; margin:18px 0 6px 0; font-size:14.5px;">全單備註（給店家的特殊需求）：</label>
             <input type="text" id="orderNote" maxlength="120" placeholder="例如：飯少一點、醬多...">
             <div style="display:flex; gap:10px; margin-top:18px;">
                 <button class="btn btn-secondary" style="flex:1;" onclick="backToMenu()">返回加點</button>
@@ -423,7 +615,7 @@
             </div>
         </div>
 
-        <!-- 13. 確認訂單明細區 -->
+        <!-- 15. 確認訂單明細區 -->
         <div class="card order-view" id="reviewArea">
             <h2><span class="material-symbols-outlined">fact_check</span> 請確認餐點內容</h2>
             <div style="background:var(--surface-subtle); padding:16px; border-radius:12px; border:1px solid var(--border); line-height:1.8; font-size:15px;">
@@ -442,7 +634,7 @@
             </div>
         </div>
 
-        <!-- 14. 當日訂單狀態（即時監聽同步） -->
+        <!-- 16. 當日訂單狀態（即時監聽同步） -->
         <div class="card order-view" id="receiptArea">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px;">
                 <h2 style="border:none; margin:0; padding:0;"><span class="material-symbols-outlined">receipt_long</span> 當日訂單狀態</h2>
