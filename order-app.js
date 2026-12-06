@@ -420,12 +420,12 @@ window.showAboutPage = function () {
         `
         <div style="font-size:14px; line-height:1.8; color:var(--ink-soft);">
             <p style="font-size:15.5px; font-weight:700; color:var(--ink); margin-top:0; text-align:center;">
-                「用科技解決午餐的混亂，讓每一碗麵都準時送到你桌上。」
+                「在忙碌的高中生活中，留一個靜謐的角落，讓每一份餐點都帶著恰到好處的溫度」
             </p>
             <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;">
             <div style="margin-bottom:16px;">
                 <h3 style="margin:0 0 6px 0; font-size:15px;">開發緣起與初衷</h3>
-                <p style="margin:0;">高中生活步調緊湊，午餐訂購看似日常小事，過往卻充滿各類痛點：通訊群組訊息洗版造成漏單漏登記、紙本劃記統計耗時費力、店家突發公休時應變混亂，以及收退款與找零時繁瑣且易生爭議的帳務核對。本系統專為班級量身打造，將傳統作業全面數位化，致力建立一套高效、精準、透明且具備高度防呆機制的點餐生態系。</p>
+                <p style="margin:0;">午餐訂購看似日常小事，過往卻充滿各類痛點：紙本劃記統計耗時費力、店家突發公休時應變混亂，以及收退款與找零時繁瑣且易生爭議的帳務核對。本系統專為班級量身打造，將傳統作業全面數位化，致力建立一套高效、精準、透明且具備高度防呆機制的點餐生態系。</p>
             </div>
             <div style="margin-bottom:16px;">
                 <h3 style="margin:0 0 6px 0; font-size:15px;">系統變革歷程</h3>
@@ -433,17 +433,17 @@ window.showAboutPage = function () {
                     <li>2026/09/04：開始創作與架構規劃。</li>
                     <li>2026/09/05：推行 Beta 測試版，確立核心下單與記帳邏輯。</li>
                     <li>2026/09/06：推出多樣化全新菜單，正式上線營運。</li>
-                    <li>2026/12：全面升級 v3.1.0 精品主題、即時搜尋、個人分析與未訂餐提醒架構。</li>
+                    <li>2026/12/06：全面升級 v3.1.0 精品主題、即時搜尋、個人分析與未訂餐提醒架構。</li>
                 </ul>
             </div>
             <div style="margin-bottom:16px;">
                 <h3 style="margin:0 0 6px 0; font-size:15px;">設計精神與理念</h3>
-                <p style="margin:0;">資訊科技的價值在於優化流程與解決真實問題。217 午餐訂購系統不僅是點餐工具，更是班級自治與現代化資訊管理的具體實踐。透過清晰透明的電磁紀錄與直覺友善的操作介面，有效分擔負責人的繁重雜務，同時提供全班同學順暢、安心的點餐體驗。</p>
+                <p style="margin:0;">資訊科技的價值在於優化流程與解決真實問題。透過清晰透明的紀錄與直覺友善的操作介面，有效分擔負責人的繁重雜務，同時提供全班同學順暢、安心的點餐體驗。</p>
             </div>
             <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;">
             <div style="text-align:right; font-size:13px; color:var(--ink-muted); line-height:1.6;">
                 <div>系統版本：217 午餐訂購系統 ${APP_VERSION}</div>
-                <div>網頁開發與系統架構設計：<span style="font-weight:700; color:var(--ink);">羅亦承</span></div>
+                <div>Architected & Developed by <span style="font-weight:700; color:var(--ink);">羅亦承</span></div>
             </div>
         </div>
         `
