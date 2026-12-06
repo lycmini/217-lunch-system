@@ -1,5 +1,5 @@
 // ==========================================================================
-// 217 午餐訂購系統 v3.1.0 - Service Worker (Network-First + 通知點擊跳轉)
+// 217 午餐訂購系統 v3.1.0 - Service Worker (Network-First + 安全離線回退)
 // ==========================================================================
 
 const CACHE_NAME = "lunch-217-shell-v3.1.0";
@@ -11,24 +11,28 @@ const SHELL_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-    self.skipWaiting();
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).catch(() => {})
+        caches.open(CACHE_NAME)
+            .then((cache) =>
+                Promise.all(
+                    SHELL_ASSETS.map((asset) => cache.add(asset).catch(() => {}))
+                )
+            )
+            .then(() => self.skipWaiting())
     );
 });
 
 self.addEventListener("activate", (event) => {
     event.waitUntil(
-        caches.keys().then((keys) =>
-            Promise.all(
-                keys.map((key) => {
-                    if (key !== CACHE_NAME) {
-                        return caches.delete(key);
-                    }
-                    return null;
-                })
+        caches.keys()
+            .then((keys) =>
+                Promise.all(
+                    keys
+                        .filter((key) => key !== CACHE_NAME)
+                        .map((key) => caches.delete(key))
+                )
             )
-        ).then(() => self.clients.claim())
+            .then(() => self.clients.claim())
     );
 });
 
@@ -40,12 +44,21 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("fetch", (event) => {
     const req = event.request;
+
+    // 1. 只處理 GET 請求，並避開 DevTools 的 only-if-cached 跨來源衝突
     if (req.method !== "GET") return;
+    if (req.cache === "only-if-cached" && req.mode !== "same-origin") return;
 
-    const url = new URL(req.url);
+    let url;
+    try {
+        url = new URL(req.url);
+    } catch {
+        return;
+    }
 
-    // Firebase 與第三方 API 絕對不經過快取，確保菜單與訂單 100% 即時
+    // 2. 非 http/https、跨來源、Firebase 與第三方 CDN 皆不經快取
     if (
+        (url.protocol !== "http:" && url.protocol !== "https:") ||
         url.origin !== self.location.origin ||
         url.hostname.includes("firebase") ||
         url.hostname.includes("googleapis") ||
@@ -55,23 +68,38 @@ self.addEventListener("fetch", (event) => {
         return;
     }
 
-    // 同源靜態檔案採用 Network-First：有網路一律抓最新版，斷網才退回快取
+    // 3. 同源靜態檔案採用 Network-First：有網路一律抓最新版，斷網才退回快取
     event.respondWith(
-        fetch(req, { cache: "no-cache" })
+        fetch(req)
             .then((networkRes) => {
-                if (networkRes && networkRes.status === 200) {
+                if (networkRes && networkRes.status === 200 && networkRes.type === "basic") {
                     const copy = networkRes.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+                    event.waitUntil(
+                        caches.open(CACHE_NAME)
+                            .then((cache) => cache.put(req, copy))
+                            .catch(() => {})
+                    );
                 }
                 return networkRes;
             })
-            .catch(() => caches.match(req))
+            .catch(() =>
+                caches.match(req).then((cachedRes) => {
+                    if (cachedRes) return cachedRes;
+                    return new Response("目前處於離線狀態，無法載入此資源。", {
+                        status: 503,
+                        statusText: "Service Unavailable",
+                        headers: { "Content-Type": "text/plain; charset=utf-8" }
+                    });
+                })
+            )
     );
 });
 
 self.addEventListener("notificationclick", (event) => {
     event.notification.close();
-    const targetUrl = (event.notification.data && event.notification.data.url) || "./order.html";
+    const rawTarget = (event.notification.data && event.notification.data.url) || "./order.html";
+    const resolvedUrl = new URL(rawTarget, self.registration.scope).href;
+
     event.waitUntil(
         self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
             for (const client of clients) {
@@ -79,7 +107,10 @@ self.addEventListener("notificationclick", (event) => {
                     return client.focus();
                 }
             }
-            if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+            if (self.clients.openWindow) {
+                return self.clients.openWindow(resolvedUrl);
+            }
+            return undefined;
         })
     );
 });
