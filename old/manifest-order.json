@@ -1,26 +1,25 @@
 {
-  "name": "217 午餐訂購系統",
-  "short_name": "217 午餐",
-  "description": "在忙碌的高中生活中，留一個靜謐的角落，讓每一份餐點都帶著恰到好處的溫度。",
+  "name": "217午餐點餐系統",
+  "short_name": "217點餐",
+  "description": "217 班級午餐訂購、即時狀態查詢與個人帳務分析系統",
   "start_url": "./order.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#f8fafc",
-  "theme_color": "#0f172a",
-  "lang": "zh-TW",
+  "orientation": "any",
+  "background_color": "#171a22",
+  "theme_color": "#171a22",
   "icons": [
     {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA1MTIgNTEyJz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9J2cnIHgxPScwJyB5MT0nMCcgeDI9JzEnIHkyPScxJz48c3RvcCBvZmZzZXQ9JzAlJyBzdG9wLWNvbG9yPScjMjcyYzM4Jy8+PHN0b3Agb2Zmc2V0PScxMDAlJyBzdG9wLWNvbG9yPScjMTcxYTIyJy8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9JzUxMicgaGVpZ2h0PSc1MTInIHJ4PScxMTgnIGZpbGw9J3VybCgjZyknLz48cmVjdCB4PSczNCcgeT0nMzQnIHdpZHRoPSc0NDQnIGhlaWdodD0nNDQ0JyByeD0nOTAnIGZpbGw9J25vbmUnIHN0cm9rZT0nI2Y0ZjFlYScgc3Ryb2tlLW9wYWNpdHk9JzAuMTQnIHN0cm9rZS13aWR0aD0nMycvPjx0ZXh0IHg9JzI1NicgeT0nMjk2JyB0ZXh0LWFuY2hvcj0nbWlkZGxlJyBmaWxsPScjZjRmMWVhJyBmb250LWZhbWlseT0nR2VvcmdpYSwgVGltZXMgTmV3IFJvbWFuLCBzZXJpZicgZm9udC1zaXplPScxNDInIGZvbnQtd2VpZ2h0PSc0MDAnIGxldHRlci1zcGFjaW5nPScxMic+MjE3PC90ZXh0Pjwvc3ZnPg==",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     },
     {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA1MTIgNTEyJz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9J2cnIHgxPScwJyB5MT0nMCcgeDI9JzEnIHkyPScxJz48c3RvcCBvZmZzZXQ9JzAlJyBzdG9wLWNvbG9yPScjMjcyYzM4Jy8+PHN0b3Agb2Zmc2V0PScxMDAlJyBzdG9wLWNvbG9yPScjMTcxYTIyJy8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9JzUxMicgaGVpZ2h0PSc1MTInIGZpbGw9J3VybCgjZyknLz48dGV4dCB4PScyNTYnIHk9JzI5NCcgdGV4dC1hbmNob3I9J21pZGRsZScgZmlsbD0nI2Y0ZjFlYScgZm9udC1mYW1pbHk9J0dlb3JnaWEsIFRpbWVzIE5ldyBSb21hbiwgc2VyaWYnIGZvbnQtc2l6ZT0nMTMyJyBmb250LXdlaWdodD0nNDAwJyBsZXR0ZXItc3BhY2luZz0nMTAnPjIxNzwvdGV4dD48L3N2Zz4=",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
