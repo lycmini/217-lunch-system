@@ -1,5 +1,8 @@
 // ==========================================================================
-// 217 午餐訂購系統 v3.0.0 - 前台核心邏輯模組 (order-app.js)
+// 217 午餐訂購系統 v3.1.0 - 前台核心邏輯模組 (order-app.js)
+// 完整保留 v3.0.0 全功能並升級：今日與總覽即時搜尋、點過次數提示、截止倒數條、
+// 16 色圓餅圖與四區間花費折線、個人歷史篩選與星等連動、推薦菜單提案、
+// 06:00~11:00 未訂餐提醒引擎、以及「定了幾天」歷代排行榜
 // ==========================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
@@ -9,10 +12,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
 import {
-    APP_VERSION, FIREBASE_CONFIG,
+    APP_VERSION, FIREBASE_CONFIG, CHART_PALETTE,
     escapeHTML, sanitizeInput, ceilPrice, formatStudentLabel,
-    getTodayStr, getTomorrowStr, formatTimeNow, withLoadingLock,
-    LoginGuard, showToast, initBackgroundTheme, initPWA
+    getTodayStr, getTomorrowStr, isWeekdayDate, getNowHHMM, hhmmToMinutes, formatTimeNow,
+    withLoadingLock, LoginGuard, showToast, initBackgroundTheme, initPWA,
+    computeDaysOrderedRankings, buildSpendingTrendData,
+    clampNotifyTime, getNotifyPreference, saveNotifyPreference,
+    requestNotificationPermission, sendLocalLunchNotification, evaluateAndFireLunchReminder
 } from "./shared-ui.js";
 
 const app = initializeApp(FIREBASE_CONFIG);
@@ -30,12 +36,33 @@ let currentOrderStep = "authArea";
 let rvOrders = [];
 let myPieChart = null;
 let myLineChart = null;
+let sysOpenTime = "06:00";
+let sysCutoffTime = "11:00";
+let todayAdminAllowNotify = isWeekdayDate(todayStr);
+let hasValidOrderTodayFlag = false;
 
-// 即時監聽器清理參考（避免重複綁定）
+// 即時監聽器清理參考
 let dailyMenuUnsub = null;
 let receiptOrderUnsub = null;
 let receiptAdjUnsub = null;
 let planBOrdersUnsub = null;
+let myTodayOrderUnsub = null;
+
+// v3.1.0 搜尋、歷史篩選、圖表區間與推薦菜單狀態
+let todayMenuSearchQuery = "";
+let todayMenuCache = { restName: "", topItems: [] };
+let overviewSearchQuery = "";
+let myItemHistoryCounts = {}; // { itemName: { count, lastDate } }
+
+let cachedHistoryOrders = [];
+let cachedHistoryReviewMap = {}; // { orderTimestamp: avgStar }
+let historyRestFilter = "ALL";
+let historySearchQuery = "";
+let historyStatusFilter = "all"; // all | settled | pending | void
+let historyTrendRange = "1m";    // 1w | 1m | 6m | 1y
+
+let proposeMode = "new";
+let proposeRows = [{ category: "主食類", name: "", price: "", options: "" }];
 
 window.currentUserId = null;
 window.currentViewId = "authArea";
@@ -98,6 +125,7 @@ window.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("mainApp").style.display = "block";
         setupUser(savedId);
         await loadCloudMenus();
+        loadMyItemHistoryHints();
         checkToS();
     }
 
@@ -114,17 +142,52 @@ window.loadCloudMenus = async function () {
             names.push(d.id);
         });
         names.sort((a, b) => a.localeCompare(b, "zh-TW"));
+
         let restOpts = "";
         names.forEach((r) => {
             restOpts += `<option value="${escapeHTML(r)}">${escapeHTML(r)}</option>`;
         });
-        if (document.getElementById("wishRestaurant")) document.getElementById("wishRestaurant").innerHTML = restOpts;
-        if (document.getElementById("mo_restaurantSelect")) document.getElementById("mo_restaurantSelect").innerHTML = restOpts;
+
+        if (document.getElementById("wishRestaurant")) {
+            document.getElementById("wishRestaurant").innerHTML = restOpts;
+        }
+        if (document.getElementById("mo_restaurantSelect")) {
+            document.getElementById("mo_restaurantSelect").innerHTML =
+                `<option value="ALL">全部餐廳 (${names.length} 家)</option>` + restOpts;
+        }
+        if (document.getElementById("propTargetRestSelect")) {
+            document.getElementById("propTargetRestSelect").innerHTML =
+                '<option value="">— 請選擇要建議修改的餐廳 —</option>' + restOpts;
+        }
     } catch (e) {
         console.error("載入菜單失敗:", e);
         showToast("無法讀取雲端菜單，請檢查網路連線", "error");
     }
 };
+
+async function loadMyItemHistoryHints() {
+    if (!window.currentUserId) return;
+    try {
+        const snap = await getDocs(query(collection(db, "orders"), where("studentId", "==", window.currentUserId)));
+        const map = {};
+        snap.forEach((d) => {
+            const o = d.data();
+            if (o.isCancelled || o.isAdjustment) return;
+            (o.meal || "").split(", ").forEach((part) => {
+                const trimmed = part.trim();
+                if (!trimmed) return;
+                let nm = trimmed;
+                let qty = 1;
+                const m = trimmed.match(/^(.*)\s+x(\d+)$/i);
+                if (m) { nm = m[1].trim(); qty = parseInt(m[2], 10) || 1; }
+                if (!map[nm]) map[nm] = { count: 0, lastDate: "" };
+                map[nm].count += qty;
+                if ((o.date || "") > map[nm].lastDate) map[nm].lastDate = o.date || "";
+            });
+        });
+        myItemHistoryCounts = map;
+    } catch {}
+}
 
 function listenToForceLogout() {
     onSnapshot(doc(db, "system", "settings"), (docSnap) => {
@@ -211,6 +274,7 @@ function checkToS() {
     } else {
         initSystem();
         listenToAnnouncement();
+        startTodayOrderAndReminderWatcher();
     }
 }
 
@@ -219,11 +283,20 @@ window.agreeToS = function () {
     document.getElementById("tosModal").classList.remove("active");
     initSystem();
     listenToAnnouncement();
+    startTodayOrderAndReminderWatcher();
 };
 
 // ==========================================================================
 // 2. 畫面切換、麵包屑、側邊選單與靜態說明頁
 // ==========================================================================
+
+function highlightKeyword(text, kw) {
+    const safe = escapeHTML(text);
+    const q = String(kw || "").trim();
+    if (!q) return safe;
+    const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return safe.replace(new RegExp(`(${escapedQ})`, "gi"), '<span class="hl-mark">$1</span>');
+}
 
 function cleanupReceiptListeners() {
     if (receiptOrderUnsub) { receiptOrderUnsub(); receiptOrderUnsub = null; }
@@ -248,6 +321,7 @@ window.setView = function (viewId) {
     if (target) target.style.display = "block";
     window.currentViewId = viewId;
     updateBreadcrumb(viewId);
+    updateCountdownBannerUI();
     window.scrollTo(0, 0);
 
     document.getElementById("miniCartPanel").style.display = "none";
@@ -278,6 +352,8 @@ function updateBreadcrumb(viewId) {
         receiptArea: { icon: "receipt_long", label: "訂單明細" },
         menuOverviewArea: { icon: "menu_book", label: "菜單總覽" },
         personalHistoryArea: { icon: "history", label: "歷史紀錄與分析" },
+        proposeMenuArea: { icon: "post_add", label: "推薦餐廳菜單" },
+        notifySettingsArea: { icon: "notifications_active", label: "未訂餐提醒設定" },
         reviewPageArea: { icon: "star", label: "餐點評分" },
         feedbackPageArea: { icon: "forum", label: "意見與許願池" },
         historyModal: { icon: "leaderboard", label: "歷代排行榜" },
@@ -327,7 +403,7 @@ window.resumeOrderFlow = function () {
 window.showMenuOverview = function () {
     setView("menuOverviewArea");
     const sel = document.getElementById("mo_restaurantSelect");
-    if (sel && sel.value) renderMenuOverview(sel.value);
+    renderMenuOverview(sel ? sel.value : "ALL");
 };
 window.showFeedbackPage = function () { setView("feedbackPageArea"); };
 window.showReviewPage = function () { setView("reviewPageArea"); };
@@ -357,7 +433,7 @@ window.showAboutPage = function () {
                     <li>2026/09/04：開始創作與架構規劃。</li>
                     <li>2026/09/05：推行 Beta 測試版，確立核心下單與記帳邏輯。</li>
                     <li>2026/09/06：推出多樣化全新菜單，正式上線營運。</li>
-                    <li>2026/12：全面升級 v3.0.0 極簡 PWA 雙 App 架構。</li>
+                    <li>2026/12：全面升級 v3.1.0 精品主題、即時搜尋、個人分析與未訂餐提醒架構。</li>
                 </ul>
             </div>
             <div style="margin-bottom:16px;">
@@ -380,28 +456,28 @@ window.showFaqPage = function () {
         `
         <div style="font-size:14px; line-height:1.75; color:var(--ink-soft);">
             <div style="margin-bottom:16px; background:var(--surface-subtle); padding:14px; border-radius:12px; border:1px solid var(--border);">
-                <h3 style="margin:0 0 8px 0; font-size:15px;">一、點餐時間與系統狀態</h3>
+                <h3 style="margin:0 0 8px 0; font-size:15px;">一、點餐時間與未訂餐提醒</h3>
                 <p><b>Q1：每天點餐時間有什麼限制？超過時間還能訂嗎？</b><br>A：預設開放時段為每日 <b>06:00 至 11:00</b>，截止時間一到系統將自動鎖定，請務必提早下單。</p>
-                <p><b>Q2：為什麼畫面顯示「目前無法點餐」？</b><br>A：通常為非開放點餐時段，或負責人尚未排定今日餐廳。此時依舊可查詢「當日狀態」、「歷史紀錄」與「菜單總覽」。</p>
-                <p style="margin-bottom:0;"><b>Q3：為什麼突然提示「管理員已重置裝置」並被登出？</b><br>A：當負責人進行系統重置時會發送全班同步指令，直接重新輸入座號密碼登入即可。</p>
+                <p><b>Q2：如何設定未訂餐提醒？為什麼段考或放假日不會吵人？</b><br>A：於選單「未訂餐提醒設定」可在 <b>06:00～11:00</b> 自訂提醒時間（預設 10:05），且系統會同步檢查後台當日提醒開關，只有後台開啟當日通知且你尚未訂餐時才會發送提醒並顯示今日餐廳。</p>
+                <p style="margin-bottom:0;"><b>Q3：為什麼畫面顯示「目前無法點餐」？</b><br>A：通常為非開放點餐時段，或負責人尚未排定今日餐廳。此時依舊可查詢「當日狀態」、「歷史紀錄」、「菜單總覽」與「推薦菜單」。</p>
             </div>
             <div style="margin-bottom:16px; background:var(--surface-subtle); padding:14px; border-radius:12px; border:1px solid var(--border);">
-                <h3 style="margin:0 0 8px 0; font-size:15px;">二、購物車、暫不開放與一鍵帶入</h3>
+                <h3 style="margin:0 0 8px 0; font-size:15px;">二、即時搜尋、一鍵帶入與推薦菜單</h3>
                 <p><b>Q4：為什麼有些餐點呈反灰並顯示「現在不開放此品項」？</b><br>A：代表該品項目前為期間限定或店家暫停供應，系統會保留品項名稱但暫時鎖定無法加入購物車。</p>
-                <p><b>Q5：什麼是「⚡ 一鍵帶入上次在這家店的點法」？</b><br>A：系統會在你的手機依「座號＋餐廳」自動記憶上次點的品項與客製化勾選，下次點同一家店按一下就能直接帶入，並會自動排除目前暫不開放的品項與套用最新價格。</p>
-                <p><b>Q6：進到客製化頁面後，點錯的品項可以刪掉嗎？</b><br>A：可以！點擊該餐點卡片右上角垃圾桶即可單獨移除（至少需保留一項餐點，若要全清請返回菜單）。</p>
-                <p style="margin-bottom:0;"><b>Q7：菜單上的「週三限定特餐」平常怎麼看不到？</b><br>A：系統內建星期偵測機制，僅在週三自動解鎖上架，其餘日子自動隱藏。</p>
+                <p><b>Q5：什麼是「一鍵帶入上次在這家店的點法」？</b><br>A：系統會在你的手機依「座號＋餐廳」自動記憶上次點的品項與客製化勾選，下次點同一家店按一下就能直接帶入，並自動跳過暫不開放品項與套用最新價格。</p>
+                <p><b>Q6：發現好吃的新餐廳或菜單價錢變了怎麼辦？</b><br>A：到選單「推薦餐廳菜單」選擇推薦新店或建議修改現有菜單，送出後負責人審核微調就能正式上架，你也能即時查看審核進度。</p>
+                <p style="margin-bottom:0;"><b>Q7：進到客製化頁面後，點錯的品項可以刪掉嗎？</b><br>A：可以！點擊該餐點卡片右上角垃圾桶即可單獨移除（至少需保留一項餐點，若要全清請返回菜單）。</p>
             </div>
             <div style="margin-bottom:16px; background:var(--surface-subtle); padding:14px; border-radius:12px; border:1px solid var(--border);">
-                <h3 style="margin:0 0 8px 0; font-size:15px;">三、訂單修改、繳費與個人帳戶</h3>
+                <h3 style="margin:0 0 8px 0; font-size:15px;">三、訂單修改、繳費與個人分析</h3>
                 <p><b>Q8：送出訂單後中途想換餐或加點怎麼辦？</b><br>A：在截止前點選「當日狀態」→「修改 / 加點今日餐點」，可選擇保留原本餐點與客製化選項繼續調整，已繳納金額會自動繼承並計算多退少補。</p>
                 <p><b>Q9：點了「我已繳費了！發送通知」後，何時會變已結清？</b><br>A：等負責人實際收到現金核對無誤、於後台按下結清後，你的「當日狀態」畫面會即時自動更新為「已結清」。</p>
                 <p style="margin-bottom:0;"><b>Q10：金額若有小數點怎麼算？</b><br>A：系統全面採用<b>小數點無條件進位 (Math.ceil)</b>，金額一律取整數。</p>
             </div>
             <div style="background:var(--surface-subtle); padding:14px; border-radius:12px; border:1px solid var(--border);">
-                <h3 style="margin:0 0 8px 0; font-size:15px;">四、突發備案與桌面 App</h3>
+                <h3 style="margin:0 0 8px 0; font-size:15px;">四、突發備案、風格主題與桌面 App</h3>
                 <p><b>Q11：店家臨時公休啟動備案怎麼辦？</b><br>A：負責人啟動備案並經最終確認名單送出後，首頁會顯示統一改訂餐點與每個人的補退款狀態。</p>
-                <p style="margin-bottom:0;"><b>Q12：怎麼把這個網站變成手機桌面 App？</b><br>A：iPhone 請用 Safari 點下方分享鈕 →「加入主畫面」；Android 請用 Chrome 點「安裝應用程式」即可全螢幕像 App 使用。</p>
+                <p style="margin-bottom:0;"><b>Q12：怎麼把這個網站變成手機桌面 App 與切換深夜模式？</b><br>A：iPhone 請用 Safari 點分享鈕 →「加入主畫面」；Android 用 Chrome 點「安裝」即可全螢幕使用。點右上角調色盤圖示可隨時切換 4 款風格主題與 9 款背景。</p>
             </div>
         </div>
         `
@@ -409,8 +485,57 @@ window.showFaqPage = function () {
 };
 
 // ==========================================================================
-// 3. 系統狀態初始化、菜單渲染、暫不開放鎖定與一鍵帶入上次點法
+// 3. 系統初始化、截止倒數條、未訂餐提醒監控
 // ==========================================================================
+
+function updateCountdownBannerUI() {
+    const banner = document.getElementById("cutoffCountdownBanner");
+    const txt = document.getElementById("cutoffCountdownText");
+    if (!banner || !txt) return;
+
+    const showOnViews = ["authArea", "menuArea", "customizeArea", "reviewArea"];
+    if (window.isSystemLocked || hasValidOrderTodayFlag || !currentRestaurant || !showOnViews.includes(window.currentViewId)) {
+        banner.classList.remove("active");
+        return;
+    }
+
+    const nowMin = hhmmToMinutes(getNowHHMM());
+    const cutoffMin = hhmmToMinutes(sysCutoffTime);
+    const diff = cutoffMin - nowMin;
+    if (diff > 0 && diff <= 20) {
+        txt.innerText = `距離今日 ${sysCutoffTime} 截單只剩 ${diff} 分鐘，尚未送出訂單喔！`;
+        banner.classList.add("active");
+    } else {
+        banner.classList.remove("active");
+    }
+}
+
+function startTodayOrderAndReminderWatcher() {
+    if (!window.currentUserId) return;
+    if (myTodayOrderUnsub) myTodayOrderUnsub();
+    myTodayOrderUnsub = onSnapshot(doc(db, "orders", `${todayStr}_${window.currentUserId}`), (snap) => {
+        if (snap.exists() && !snap.data().isCancelled && !snap.data().isAdjustment) {
+            hasValidOrderTodayFlag = true;
+        } else {
+            hasValidOrderTodayFlag = false;
+        }
+        updateCountdownBannerUI();
+    });
+
+    const tick = () => {
+        updateCountdownBannerUI();
+        evaluateAndFireLunchReminder({
+            dateStr: todayStr,
+            restaurantName: currentRestaurant,
+            adminAllowNotify: todayAdminAllowNotify,
+            isOrderingOpen: !window.isSystemLocked,
+            cutoffTime: sysCutoffTime,
+            hasValidOrderToday: hasValidOrderTodayFlag
+        });
+    };
+    tick();
+    setInterval(tick, 30000);
+}
 
 async function initSystem() {
     try {
@@ -423,6 +548,8 @@ async function initSystem() {
             et = setSnap.data().orderEndTime || "11:00";
             planBLocked = Boolean(setSnap.data().planBLocked);
         }
+        sysOpenTime = st;
+        sysCutoffTime = et;
 
         const now = new Date();
         const ct = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -435,7 +562,12 @@ async function initSystem() {
             currentOrderStep = "lockedScreen";
             if (window.currentViewId !== "planBDashboard") showLocked(msg);
             const menuSnap = await getDoc(doc(db, "dailyMenus", todayStr));
-            if (menuSnap.exists()) currentRestaurant = menuSnap.data().restaurant;
+            if (menuSnap.exists()) {
+                currentRestaurant = menuSnap.data().restaurant;
+                todayAdminAllowNotify = menuSnap.data().allowNotify !== undefined
+                    ? Boolean(menuSnap.data().allowNotify)
+                    : isWeekdayDate(todayStr);
+            }
             return;
         }
 
@@ -444,12 +576,16 @@ async function initSystem() {
             if (!menuSnap.exists()) {
                 currentOrderStep = "lockedScreen";
                 window.isSystemLocked = true;
+                todayAdminAllowNotify = false;
                 if (window.currentViewId !== "planBDashboard") {
                     showLocked("⚠️ 負責人尚未設定今日午餐<br><span style='font-size:14px; font-weight:normal; color:var(--ink-muted); margin-top:6px; display:inline-block;'>請等候排程或在選單使用「菜單總覽」預覽</span>");
                 }
             } else {
                 window.isSystemLocked = false;
-                const newRest = menuSnap.data().restaurant;
+                const d = menuSnap.data();
+                const newRest = d.restaurant;
+                todayAdminAllowNotify = d.allowNotify !== undefined ? Boolean(d.allowNotify) : isWeekdayDate(todayStr);
+
                 if (currentRestaurant && currentRestaurant !== newRest) {
                     currentRestaurant = newRest;
                     cart = {};
@@ -463,6 +599,7 @@ async function initSystem() {
                     currentOrderStep = "authArea";
                     if (window.currentViewId !== "planBDashboard") setView("authArea");
                 }
+                updateCountdownBannerUI();
             }
         });
     } catch (e) {
@@ -486,11 +623,19 @@ window.verifyStudent = async function () {
         return checkStatusQuick();
     }
     currentOrderStep = "menuArea";
+    todayMenuSearchQuery = "";
+    const inp = document.getElementById("todayMenuSearch");
+    if (inp) inp.value = "";
+    const clr = document.getElementById("btnClearTodaySearch");
+    if (clr) clr.style.display = "none";
     await buildMenuForm(currentRestaurant);
     setView("menuArea");
 };
 
-// 取得餐廳所有品項查找表
+// ==========================================================================
+// 4. 菜單渲染、即時搜尋、點過次數提示、暫不開放鎖定與一鍵帶入
+// ==========================================================================
+
 function getMenuItemMap(restName) {
     const map = {};
     const rd = window.cloudRestaurantDB[restName];
@@ -508,7 +653,6 @@ function getMenuItemMap(restName) {
     return map;
 }
 
-// ⚡ 儲存 / 讀取該座號在該餐廳的上次點法
 function getRepeatStorageKey(restName) {
     return `lastOrder_217_${window.currentUserId}_${restName}`;
 }
@@ -525,9 +669,7 @@ function saveLastOrderPreference(restName, cartSnapshot, noteStr) {
             note: noteStr || "",
             savedAt: Date.now()
         }));
-    } catch {
-        // 忽略瀏覽器儲存限制
-    }
+    } catch {}
 }
 
 function refreshRepeatBanner(restName) {
@@ -574,7 +716,6 @@ window.applyRepeatLastOrder = function () {
             }
         });
 
-        // 同步更新畫面上所有品項數量顯示
         document.querySelectorAll(".qty-display").forEach((el) => {
             const name = decodeURIComponent(el.getAttribute("data-qty-enc") || "");
             el.innerText = cart[name] ? cart[name].q : 0;
@@ -597,16 +738,22 @@ window.applyRepeatLastOrder = function () {
     }
 };
 
-function renderMenuItemCardHtml(item, extraStyle = "") {
-    const safeName = escapeHTML(item.name);
+function renderMenuItemCardHtml(item, extraStyle = "", searchKw = "") {
+    const safeNameHtml = highlightKeyword(item.name, searchKw);
     const encName = encodeURIComponent(item.name);
     const price = ceilPrice(item.price);
+    const currentQty = cart[item.name] ? cart[item.name].q : 0;
+    const hist = myItemHistoryCounts[item.name];
+    const hintHtml = hist && hist.count > 0
+        ? `<div><span class="item-history-hint">★ 點過 ${hist.count} 次</span></div>`
+        : "";
 
     if (item.isUnavailable) {
         return `
             <div class="menu-item unavailable" style="${extraStyle}">
                 <div>
-                    <div class="item-name">${safeName}</div>
+                    <div class="item-name">${safeNameHtml}</div>
+                    ${hintHtml}
                 </div>
                 <span class="unavailable-tag">現在不開放此品項</span>
             </div>
@@ -615,77 +762,122 @@ function renderMenuItemCardHtml(item, extraStyle = "") {
 
     return `
         <div class="menu-item" style="${extraStyle}">
-            <div>
-                <div class="item-name">${safeName}</div>
+            <div style="min-width:0;">
+                <div class="item-name">${safeNameHtml}</div>
                 <div class="item-price">$${price}</div>
+                ${hintHtml}
             </div>
             <div class="qty-controls">
                 <button type="button" class="qty-btn" onclick="updateCart('${encName}', ${price}, -1)" aria-label="減少"><span class="material-symbols-outlined" style="margin:0;font-size:18px;">remove</span></button>
-                <span class="qty-display" data-qty-enc="${encName}">0</span>
+                <span class="qty-display" data-qty-enc="${encName}">${currentQty}</span>
                 <button type="button" class="qty-btn plus" onclick="updateCart('${encName}', ${price}, 1)" aria-label="增加"><span class="material-symbols-outlined" style="margin:0;font-size:18px;">add</span></button>
             </div>
         </div>
     `;
 }
 
+window.setTodayMenuSearch = function (val) {
+    todayMenuSearchQuery = String(val || "");
+    const inp = document.getElementById("todayMenuSearch");
+    if (inp && inp.value !== todayMenuSearchQuery) inp.value = todayMenuSearchQuery;
+    const clr = document.getElementById("btnClearTodaySearch");
+    if (clr) clr.style.display = todayMenuSearchQuery.trim() ? "inline-flex" : "none";
+    renderTodayMenuDOM();
+};
+
 async function buildMenuForm(rn) {
     document.getElementById("displayRestaurant").innerText = rn;
-    const rd = window.cloudRestaurantDB[rn] || { menu: [] };
     const itemMap = getMenuItemMap(rn);
-    const isWednesday = new Date().getDay() === 3;
-
     refreshRepeatBanner(rn);
 
     let topItems = [];
-    try {
-        const snap = await getDocs(query(collection(db, "orders"), where("restaurant", "==", rn)));
-        const counts = {};
-        snap.forEach((d) => {
-            const o = d.data();
-            if (!o.isCancelled && !o.isAdjustment) {
-                (o.meal || "").split(", ").forEach((m) => {
-                    const match = m.match(/^(.*)\s+x(\d+)$/);
-                    if (match) {
-                        const nm = match[1].trim();
-                        counts[nm] = (counts[nm] || 0) + parseInt(match[2], 10);
-                    }
-                });
-            }
-        });
-        topItems = Object.entries(counts)
-            .sort((a, b) => b[1] - a[1])
-            .map((e) => e[0])
-            .filter((nm) => itemMap[nm] && !itemMap[nm].isUnavailable)
-            .slice(0, 3);
-    } catch (e) {}
+    if (todayMenuCache.restName === rn) {
+        topItems = todayMenuCache.topItems;
+    } else {
+        try {
+            const snap = await getDocs(query(collection(db, "orders"), where("restaurant", "==", rn)));
+            const counts = {};
+            snap.forEach((d) => {
+                const o = d.data();
+                if (!o.isCancelled && !o.isAdjustment) {
+                    (o.meal || "").split(", ").forEach((m) => {
+                        const match = m.match(/^(.*)\s+x(\d+)$/);
+                        if (match) {
+                            const nm = match[1].trim();
+                            counts[nm] = (counts[nm] || 0) + parseInt(match[2], 10);
+                        }
+                    });
+                }
+            });
+            topItems = Object.entries(counts)
+                .sort((a, b) => b[1] - a[1])
+                .map((e) => e[0])
+                .filter((nm) => itemMap[nm] && !itemMap[nm].isUnavailable)
+                .slice(0, 3);
+            todayMenuCache = { restName: rn, topItems };
+        } catch (e) {}
+    }
+
+    renderTodayMenuDOM();
+}
+
+function renderTodayMenuDOM() {
+    const rn = currentRestaurant;
+    const rd = window.cloudRestaurantDB[rn] || { menu: [] };
+    const itemMap = getMenuItemMap(rn);
+    const isWednesday = new Date().getDay() === 3;
+    const q = todayMenuSearchQuery.trim().toLowerCase();
+    const topItems = todayMenuCache.restName === rn ? todayMenuCache.topItems : [];
 
     let nh = "";
     let mh = "";
     let catIndex = 0;
+    let totalMatched = 0;
 
-    if (topItems.length > 0) {
+    if (!q && topItems.length > 0) {
         const cid = "cat-hot";
-        nh += `<div class="cat-tab" data-target="${cid}" onclick="scrollToCat('${cid}')">🔥 熱門推薦</div>`;
-        mh += `<div id="${cid}" class="menu-section"><div class="menu-category" style="color:var(--danger); display:flex; align-items:center;"><span class="material-symbols-outlined" style="margin-right:4px;">local_fire_department</span>歷代熱門推薦</div>`;
+        nh += `<div class="cat-tab" data-target="${cid}" onclick="scrollToCat('${cid}')">熱門推薦</div>`;
+        mh += `<div id="${cid}" class="menu-section"><div class="menu-category" style="color:var(--danger); display:flex; align-items:center;"><span class="material-symbols-outlined" style="margin-right:4px;">local_fire_department</span>歷代熱門推薦</div><div class="menu-items-grid">`;
         topItems.forEach((nm) => {
-            mh += renderMenuItemCardHtml(itemMap[nm], "border-left:4px solid var(--danger);");
+            if (itemMap[nm]) mh += renderMenuItemCardHtml(itemMap[nm], "border-left:4px solid var(--danger);", "");
         });
-        mh += "</div>";
+        mh += "</div></div>";
     }
 
     if (rd.menu && rd.menu.length > 0) {
         rd.menu.forEach((g) => {
             if ((g.category || "").includes("週三") && !isWednesday) return;
+            const matchedItems = (g.items || []).filter((it) => {
+                if (!q) return true;
+                return `${g.category || ""} ${it.name || ""}`.toLowerCase().includes(q);
+            });
+            if (matchedItems.length === 0) return;
+
+            totalMatched += matchedItems.length;
             const cid = `cat-${catIndex++}`;
             nh += `<div class="cat-tab" data-target="${cid}" onclick="scrollToCat('${cid}')">${escapeHTML(g.category)}</div>`;
-            mh += `<div id="${cid}" class="menu-section"><div class="menu-category">${escapeHTML(g.category)}</div>`;
-            (g.items || []).forEach((it) => {
-                mh += renderMenuItemCardHtml(it);
+            mh += `<div id="${cid}" class="menu-section"><div class="menu-category">${highlightKeyword(g.category, todayMenuSearchQuery)}</div><div class="menu-items-grid">`;
+            matchedItems.forEach((it) => {
+                mh += renderMenuItemCardHtml(it, "", todayMenuSearchQuery);
             });
-            mh += "</div>";
+            mh += "</div></div>";
         });
-    } else {
-        mh = '<p style="color:var(--ink-muted); text-align:center;">該餐廳目前沒有任何菜單資料。</p>';
+    }
+
+    const statsEl = document.getElementById("todaySearchStats");
+    if (statsEl) {
+        if (q) {
+            statsEl.style.display = "block";
+            statsEl.innerHTML = `搜尋「<strong>${escapeHTML(todayMenuSearchQuery)}</strong>」命中 <strong>${totalMatched}</strong> 項餐點`;
+        } else {
+            statsEl.style.display = "none";
+        }
+    }
+
+    if (!mh) {
+        mh = q
+            ? `<div style="text-align:center; padding:28px 16px; background:var(--surface-solid); border:1px dashed var(--border-strong); border-radius:14px; color:var(--ink-muted);">找不到符合「${escapeHTML(todayMenuSearchQuery)}」的餐點<br><button type="button" class="btn btn-outline" style="margin-top:12px;" onclick="setTodayMenuSearch('')">清除搜尋條件</button></div>`
+            : '<p style="color:var(--ink-muted); text-align:center;">該餐廳目前沒有任何菜單資料。</p>';
     }
 
     document.getElementById("categoryNav").innerHTML = nh;
@@ -693,15 +885,6 @@ async function buildMenuForm(rn) {
 
     const firstTab = document.querySelector(".cat-tab");
     if (firstTab) firstTab.classList.add("active");
-
-    Object.entries(cart).forEach(([nm, info]) => {
-        if (info.q > 0) {
-            const enc = encodeURIComponent(nm);
-            document.querySelectorAll(`[data-qty-enc="${enc}"]`).forEach((el) => {
-                el.innerText = info.q;
-            });
-        }
-    });
     refreshCartState();
 }
 
@@ -726,7 +909,7 @@ window.addEventListener("scroll", () => {
 });
 
 // ==========================================================================
-// 4. 購物車、客製化、安全重新算價與送出訂單
+// 5. 購物車、客製化、安全重新算價與送出訂單
 // ==========================================================================
 
 window.updateCart = function (encName, price, delta) {
@@ -781,7 +964,7 @@ function refreshCartState() {
     const fab = document.getElementById("cartFab");
     const miniCart = document.getElementById("miniCartPanel");
 
-    if (tq > 0) {
+    if (tq > 0 && window.currentViewId === "menuArea") {
         fab.style.display = "flex";
         document.getElementById("cartTotal").innerText = ceilPrice(tp);
         if (miniCart.style.display === "block") renderMiniCart();
@@ -828,7 +1011,6 @@ function resolveItemOptionsHtml(restData, itemName) {
     return itemOptsHtml;
 }
 
-// 建立防竄改的「品項 → 合法選項價目表」
 function buildTrustedOptionPriceMap(restData, itemName) {
     const priceMap = {};
     const rawHtml = resolveItemOptionsHtml(restData, itemName);
@@ -899,7 +1081,7 @@ window.goToCustomize = function () {
 
         for (let i = 0; i < info.q; i++) {
             const blockId = `cust_block_${blockCounter++}`;
-            ch += `<div id="${blockId}" style="margin-bottom:12px; padding:16px; background:#fff; border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow-sm);">`;
+            ch += `<div id="${blockId}" style="margin-bottom:12px; padding:16px; background:var(--surface-solid); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow-sm);">`;
             ch += `<div style="font-weight:700; color:var(--ink); margin-bottom:10px; font-size:15px; display:flex; justify-content:space-between; align-items:center;">`;
             ch += `<div style="display:flex; align-items:center; gap:6px;"><span class="material-symbols-outlined" style="color:var(--danger); font-size:18px; margin:0;">restaurant</span> ${escapeHTML(n)} <span style="font-size:12.5px; color:var(--ink-soft); font-weight:600; background:var(--surface-subtle); padding:2px 8px; border-radius:999px;">第 ${i + 1} 份</span></div>`;
             ch += `<button type="button" onclick="removeCustItem('${encName}', ${trustedPrice}, '${blockId}')" style="background:transparent; border:none; color:var(--danger); cursor:pointer; padding:4px; display:flex; align-items:center;" aria-label="刪除此份"><span class="material-symbols-outlined" style="font-size:20px;margin:0;">delete</span></button>`;
@@ -954,7 +1136,6 @@ window.backToMenu = function () {
     setView("menuArea");
 };
 
-// 安全核算總價（對照雲端最新菜單單價與合法客製加價）
 function computeVerifiedOrderFromUI() {
     const restData = window.cloudRestaurantDB[currentRestaurant] || { menu: [], options: "" };
     const itemMap = getMenuItemMap(currentRestaurant);
@@ -1069,7 +1250,6 @@ window.backToCustomize = function () {
 window.confirmSubmit = async function () {
     const btn = document.getElementById("submitBtn");
     await withLoadingLock(btn, async () => {
-        // 送出前再次驗證價格與品項開放狀態
         const verified = computeVerifiedOrderFromUI();
         pendingOrder.meal = verified.meal;
         pendingOrder.note = verified.note;
@@ -1102,6 +1282,7 @@ window.confirmSubmit = async function () {
         const docId = `${todayStr}_${pendingOrder.studentId}`;
         await setDoc(doc(db, "orders", docId), pendingOrder);
         saveLastOrderPreference(currentRestaurant, cart, pendingOrder.note);
+        loadMyItemHistoryHints();
 
         await logStudentAction(
             isEdit ? "修改訂單" : "送出訂單",
@@ -1115,7 +1296,7 @@ window.confirmSubmit = async function () {
 };
 
 // ==========================================================================
-// 5. 當日訂單狀態（即時監聽同步）、修改、繳費通知與取消
+// 6. 當日訂單狀態（即時監聽同步）、修改、繳費通知與取消
 // ==========================================================================
 
 window.checkStatusQuick = async function () {
@@ -1286,24 +1467,682 @@ window.modifyOrder = async function () {
 };
 
 // ==========================================================================
-// 6. 個人歷史紀錄與大數據分析、菜單總覽、排行榜、評分與許願池
+// 7. 菜單總覽（支援全部餐廳與即時搜尋）
 // ==========================================================================
 
+window.setOverviewSearch = function (val) {
+    overviewSearchQuery = String(val || "");
+    const inp = document.getElementById("overviewMenuSearch");
+    if (inp && inp.value !== overviewSearchQuery) inp.value = overviewSearchQuery;
+    const clr = document.getElementById("btnClearOverviewSearch");
+    if (clr) clr.style.display = overviewSearchQuery.trim() ? "inline-flex" : "none";
+    const sel = document.getElementById("mo_restaurantSelect");
+    renderMenuOverview(sel ? sel.value : "ALL");
+};
+
 window.renderMenuOverview = function (restName) {
-    const data = window.cloudRestaurantDB[restName] || { menu: [] };
+    const targetRestNames = (!restName || restName === "ALL")
+        ? Object.keys(window.cloudRestaurantDB).sort((a, b) => a.localeCompare(b, "zh-TW"))
+        : [restName];
+    const q = overviewSearchQuery.trim().toLowerCase();
     let html = "";
-    (data.menu || []).forEach((g) => {
-        html += `<h4 style="margin:14px 0 8px 0; border-bottom:1.5px solid var(--ink); padding-bottom:4px; font-size:15.5px;">${escapeHTML(g.category)}</h4>`;
-        (g.items || []).forEach((i) => {
-            if (i.isUnavailable) {
-                html += `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed var(--border); opacity:0.55;"><span style="text-decoration:line-through;">${escapeHTML(i.name)}</span><span style="font-size:12px; font-weight:700;">現在不開放此品項</span></div>`;
-            } else {
-                html += `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--border);"><span>${escapeHTML(i.name)}</span><span class="num" style="font-weight:700;">$${ceilPrice(i.price)}</span></div>`;
+    let totalHits = 0;
+
+    targetRestNames.forEach((rn) => {
+        const data = window.cloudRestaurantDB[rn] || { menu: [] };
+        let restHtml = "";
+        (data.menu || []).forEach((g) => {
+            const matchedItems = (g.items || []).filter((i) => {
+                if (!q) return true;
+                return `${rn} ${g.category || ""} ${i.name || ""}`.toLowerCase().includes(q);
+            });
+            if (matchedItems.length === 0) return;
+
+            totalHits += matchedItems.length;
+            restHtml += `<h4 style="margin:12px 0 6px 0; border-bottom:1px solid var(--border-strong); padding-bottom:4px; font-size:14.5px; color:var(--ink-soft);">${highlightKeyword(g.category, overviewSearchQuery)}</h4>`;
+            matchedItems.forEach((i) => {
+                if (i.isUnavailable) {
+                    restHtml += `<div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px dashed var(--border); opacity:0.55;"><span style="text-decoration:line-through;">${highlightKeyword(i.name, overviewSearchQuery)}</span><span style="font-size:12px; font-weight:700;">現在不開放此品項</span></div>`;
+                } else {
+                    restHtml += `<div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed var(--border);"><span>${highlightKeyword(i.name, overviewSearchQuery)}</span><span class="num" style="font-weight:700;">$${ceilPrice(i.price)}</span></div>`;
+                }
+            });
+        });
+
+        if (restHtml) {
+            html += `<div style="margin-bottom:18px; padding-bottom:10px; border-bottom:2px solid var(--border-strong);">`;
+            html += `<div style="font-size:16px; font-weight:800; color:var(--ink); margin-bottom:4px;">${highlightKeyword(rn, overviewSearchQuery)}</div>`;
+            html += restHtml;
+            html += `</div>`;
+        }
+    });
+
+    const statsEl = document.getElementById("overviewSearchStats");
+    if (statsEl) {
+        if (q) {
+            statsEl.style.display = "block";
+            statsEl.innerHTML = `搜尋「<strong>${escapeHTML(overviewSearchQuery)}</strong>」共找到 <strong>${totalHits}</strong> 項餐點`;
+        } else {
+            statsEl.style.display = "none";
+        }
+    }
+
+    document.getElementById("mo_menuContainer").innerHTML = html || (
+        q
+            ? `<div style="text-align:center; padding:18px; color:var(--ink-muted);">查無符合「${escapeHTML(overviewSearchQuery)}」的餐點或餐廳<br><button type="button" class="btn-school" style="margin-top:10px;" onclick="setOverviewSearch('')">清除搜尋</button></div>`
+            : '<span style="color:var(--ink-muted);">暫無菜單資料</span>'
+    );
+};
+
+// ==========================================================================
+// 8. 個人歷史紀錄與大數據分析（篩選＋16 色圓餅＋四區間趨勢＋星等連動）
+// ==========================================================================
+
+function classifyHistoryOrderStatus(o) {
+    const originalPrice = ceilPrice(o.price);
+    const safePrice = o.isCancelled ? 0 : originalPrice;
+    const paidAmt = o.paidAmount !== undefined ? ceilPrice(o.paidAmount) : (o.isPaid ? originalPrice : 0);
+
+    if (o.isAdjustment) {
+        return { key: "settled", pill: `<span class="status-pill info">${o.adjType === "退款" ? "已退還現金" : "已收到補款"}</span>`, paidAmt, originalPrice, safePrice };
+    }
+    if (o.isCancelled) {
+        return {
+            key: "void",
+            pill: paidAmt > 0 ? `<span class="status-pill overpaid">應退費 $${paidAmt}</span>` : '<span style="color:var(--ink-muted);">已作廢</span>',
+            paidAmt, originalPrice, safePrice
+        };
+    }
+    if (paidAmt > safePrice) {
+        return { key: "pending", pill: `<span class="status-pill overpaid">已付$${paidAmt} (溢繳$${paidAmt - safePrice})</span>`, paidAmt, originalPrice, safePrice };
+    }
+    if (paidAmt === safePrice) {
+        return { key: "settled", pill: '<span class="status-pill paid">已結清</span>', paidAmt, originalPrice, safePrice };
+    }
+    if (paidAmt > 0) {
+        return { key: "pending", pill: `<span class="status-pill partial">已付$${paidAmt} (欠$${safePrice - paidAmt})</span>`, paidAmt, originalPrice, safePrice };
+    }
+    return { key: "pending", pill: '<span class="status-pill unpaid">未繳費</span>', paidAmt, originalPrice, safePrice };
+}
+
+window.showMyHistory = async function () {
+    const id = window.currentUserId;
+    setView("personalHistoryArea");
+    document.getElementById("ph_studentId").innerText = formatStudentLabel(id);
+    document.getElementById("ph_tableBody").innerHTML = '<tr><td colspan="3">讀取中...</td></tr>';
+    document.getElementById("analyticsDashboard").style.display = "none";
+
+    try {
+        const [oSnap, rSnap] = await Promise.all([
+            getDocs(query(collection(db, "orders"), where("studentId", "==", id))),
+            getDocs(query(collection(db, "reviews"), where("studentId", "==", id)))
+        ]);
+
+        const arr = [];
+        oSnap.forEach((d) => arr.push(d.data()));
+        arr.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.timestamp || 0) - (a.timestamp || 0));
+        cachedHistoryOrders = arr;
+
+        const rMap = {};
+        rSnap.forEach((d) => {
+            const rv = d.data();
+            const nums = [rv.score1, rv.score2, rv.score3, rv.score4].map((x) => parseInt(x, 10)).filter((x) => !isNaN(x));
+            const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : null;
+            if (rv.orderTimestamp) rMap[rv.orderTimestamp] = avg;
+        });
+        cachedHistoryReviewMap = rMap;
+
+        // 建立餐廳篩選下拉選單
+        const restCountsAll = {};
+        arr.forEach((o) => {
+            if (!o.isAdjustment && o.restaurant) {
+                restCountsAll[o.restaurant] = (restCountsAll[o.restaurant] || 0) + 1;
             }
         });
-    });
-    document.getElementById("mo_menuContainer").innerHTML = html || '<span style="color:var(--ink-muted);">暫無菜單資料</span>';
+        const restEntries = Object.entries(restCountsAll).sort((a, b) => b[1] - a[1]);
+        const sel = document.getElementById("ph_restFilter");
+        if (sel) {
+            sel.innerHTML = `<option value="ALL">全部餐廳 (${arr.length} 筆)</option>` +
+                restEntries.map(([rn, cnt]) => `<option value="${escapeHTML(rn)}">${escapeHTML(rn)} (${cnt} 次)</option>`).join("");
+            if (historyRestFilter !== "ALL" && !restCountsAll[historyRestFilter]) historyRestFilter = "ALL";
+            sel.value = historyRestFilter;
+        }
+
+        renderMyHistoryAndCharts();
+    } catch (e) {
+        document.getElementById("ph_tableBody").innerHTML = '<tr><td colspan="3" style="color:var(--danger);">讀取失敗</td></tr>';
+    }
 };
+
+window.setHistoryRestFilter = function (val) {
+    historyRestFilter = val || "ALL";
+    renderMyHistoryAndCharts();
+};
+
+window.setHistorySearch = function (val) {
+    historySearchQuery = String(val || "");
+    const inp = document.getElementById("ph_searchInput");
+    if (inp && inp.value !== historySearchQuery) inp.value = historySearchQuery;
+    const clr = document.getElementById("btnClearPhSearch");
+    if (clr) clr.style.display = historySearchQuery.trim() ? "inline-flex" : "none";
+    renderMyHistoryAndCharts();
+};
+
+window.setHistoryStatusFilter = function (st) {
+    historyStatusFilter = st || "all";
+    document.querySelectorAll("#phStatusPills .pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-phs") === historyStatusFilter);
+    });
+    renderMyHistoryAndCharts();
+};
+
+window.setTrendRange = function (rng) {
+    historyTrendRange = rng || "1m";
+    ["1w", "1m", "6m", "1y"].forEach((k) => {
+        document.getElementById(`trendBtn-${k}`)?.classList.toggle("active", k === historyTrendRange);
+    });
+    renderMyHistoryAndCharts();
+};
+
+window.resetHistoryFilters = function () {
+    historyRestFilter = "ALL";
+    historySearchQuery = "";
+    historyStatusFilter = "all";
+    const sel = document.getElementById("ph_restFilter");
+    if (sel) sel.value = "ALL";
+    const inp = document.getElementById("ph_searchInput");
+    if (inp) inp.value = "";
+    const clr = document.getElementById("btnClearPhSearch");
+    if (clr) clr.style.display = "none";
+    document.querySelectorAll("#phStatusPills .pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-phs") === "all");
+    });
+    renderMyHistoryAndCharts();
+};
+
+window.quickRateFromHistory = async function (orderTimestamp) {
+    setView("reviewPageArea");
+    await window.fetchOrdersForReview();
+    const idx = rvOrders.findIndex((o) => String(o.timestamp) === String(orderTimestamp));
+    const sel = document.getElementById("rvOrderSelect");
+    if (idx >= 0 && sel) {
+        sel.value = String(idx);
+        showToast("已自動選取該筆歷史餐點，請直接點選星等評分", "info");
+    }
+};
+
+function renderMyHistoryAndCharts() {
+    const arr = cachedHistoryOrders || [];
+    if (arr.length === 0) {
+        document.getElementById("ph_tableBody").innerHTML = '<tr><td colspan="3" style="color:var(--ink-muted);">尚無任何紀錄</td></tr>';
+        document.getElementById("ph_filterSummary").innerText = "目前尚無歷史訂單紀錄";
+        document.getElementById("analyticsDashboard").style.display = "none";
+        return;
+    }
+
+    // 1. 全站個人總帳戶餘額（永遠以全站完整帳務計算，不受單店篩選影響）
+    let globalDebt = 0;
+    let globalPaid = 0;
+    const allValidOrders = [];
+    const globalRestCounts = {};
+
+    arr.forEach((o) => {
+        const originalPrice = ceilPrice(o.price);
+        const safePrice = o.isCancelled ? 0 : originalPrice;
+        const paidAmt = o.paidAmount !== undefined ? ceilPrice(o.paidAmount) : (o.isPaid ? originalPrice : 0);
+        if (o.isAdjustment) {
+            if (o.adjType === "退款") globalPaid -= originalPrice;
+            else globalPaid += originalPrice;
+        } else {
+            globalDebt += safePrice;
+            globalPaid += paidAmt;
+            if (!o.isCancelled) {
+                allValidOrders.push(o);
+                const rName = o.restaurant || "未知";
+                globalRestCounts[rName] = (globalRestCounts[rName] || 0) + 1;
+            }
+        }
+    });
+
+    const globalBalance = globalDebt - globalPaid;
+    document.getElementById("personalBalance").innerHTML = globalBalance > 0
+        ? `<span style="color:var(--danger);">需補繳 $${globalBalance}</span>`
+        : (globalBalance < 0 ? `<span style="color:var(--success);">應退款 $${Math.abs(globalBalance)}</span>` : '<span style="color:var(--ink);">已結清 $0</span>');
+
+    // 2. 套用篩選（餐廳 ∩ 關鍵字 ∩ 狀態）
+    const q = historySearchQuery.trim().toLowerCase();
+    const filtered = arr.filter((o) => {
+        if (historyRestFilter !== "ALL" && o.restaurant !== historyRestFilter) return false;
+        const st = classifyHistoryOrderStatus(o);
+        if (historyStatusFilter !== "all" && st.key !== historyStatusFilter) return false;
+        if (q) {
+            const hay = [
+                o.date || "",
+                o.restaurant || "",
+                o.meal || "",
+                o.note || "",
+                o.isCancelled ? "作廢 退款" : "",
+                st.paidAmt > st.safePrice ? "溢繳 退款 應退" : "",
+                st.paidAmt < st.safePrice ? "未付 欠 差額" : ""
+            ].join(" ").toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+
+    const filteredValid = filtered.filter((o) => !o.isCancelled && !o.isAdjustment);
+    const filteredSum = filteredValid.reduce((s, o) => s + ceilPrice(o.price), 0);
+    const isSingleRest = historyRestFilter !== "ALL";
+    const hasFilter = isSingleRest || Boolean(q) || historyStatusFilter !== "all";
+
+    const clrAllBtn = document.getElementById("btnClearAllPhFilters");
+    if (clrAllBtn) clrAllBtn.style.display = hasFilter ? "inline-flex" : "none";
+
+    document.getElementById("ph_filterSummary").innerText =
+        `目前顯示：${isSingleRest ? historyRestFilter : "全部餐廳"}${q ? ` · 關鍵字「${historySearchQuery}」` : ""} · 共 ${filtered.length} 筆（有效 ${filteredValid.length} 筆、累計 $${filteredSum}）`;
+
+    // 3. 更新 4 格統計卡（單店模式 vs 全站總覽）
+    const singleHintEl = document.getElementById("singleRestHint");
+    if (isSingleRest) {
+        const avgSingle = filteredValid.length ? Math.round(filteredSum / filteredValid.length) : 0;
+        const latestDate = filteredValid[0]?.date || "—";
+        document.getElementById("statLbl1").innerText = "單店累積花費";
+        document.getElementById("monthlyTotalSpent").innerText = `$${filteredSum}`;
+        document.getElementById("statLbl2").innerText = "該店平均單價";
+        document.getElementById("avgMealCost").innerText = `$${avgSingle}`;
+        document.getElementById("statLbl3").innerText = "該店點餐次數";
+        document.getElementById("favoriteRest").innerText = `${filteredValid.length} 次`;
+        if (singleHintEl) {
+            singleHintEl.style.display = "block";
+            singleHintEl.innerText = `目前顯示「${historyRestFilter}」單店篩選統計（最近訂餐：${latestDate}）；右側總帳戶餘額維持全站帳務計算。`;
+        }
+    } else {
+        const currentMonth = todayStr.substring(0, 7);
+        const monthSum = allValidOrders
+            .filter((o) => (o.date || "").startsWith(currentMonth))
+            .reduce((s, o) => s + ceilPrice(o.price), 0);
+        const avgAll = allValidOrders.length
+            ? Math.round(allValidOrders.reduce((s, o) => s + ceilPrice(o.price), 0) / allValidOrders.length)
+            : 0;
+        const favRest = Object.keys(globalRestCounts).length
+            ? Object.keys(globalRestCounts).reduce((a, b) => (globalRestCounts[a] > globalRestCounts[b] ? a : b))
+            : "—";
+
+        document.getElementById("statLbl1").innerText = "本月累積";
+        document.getElementById("monthlyTotalSpent").innerText = `$${monthSum}`;
+        document.getElementById("statLbl2").innerText = "每餐均價";
+        document.getElementById("avgMealCost").innerText = `$${avgAll}`;
+        document.getElementById("statLbl3").innerText = "最愛吃的一家";
+        document.getElementById("favoriteRest").innerText = favRest;
+        if (singleHintEl) singleHintEl.style.display = "none";
+    }
+
+    // 4. 繪製明細表格（含關鍵字標亮＋星等評分連動）
+    let h = "";
+    const d7 = new Date();
+    d7.setDate(d7.getDate() - 7);
+    const lim7 = `${d7.getFullYear()}-${String(d7.getMonth() + 1).padStart(2, "0")}-${String(d7.getDate()).padStart(2, "0")}`;
+
+    filtered.forEach((o) => {
+        const st = classifyHistoryOrderStatus(o);
+        const displayMeal = o.isAdjustment
+            ? `<span style="color:var(--accent); font-weight:700;">${highlightKeyword(o.meal, historySearchQuery)}</span>`
+            : highlightKeyword(o.meal || "", historySearchQuery).replace(/, /g, "<br>");
+        const restBadge = o.isAdjustment
+            ? ""
+            : `<span style="font-size:12px; color:var(--danger); font-weight:600;">[${highlightKeyword(o.restaurant || "未知", historySearchQuery)}]</span><br>`;
+
+        let ratingHtml = "";
+        if (!o.isAdjustment && !o.isCancelled) {
+            const avgStar = cachedHistoryReviewMap[o.timestamp];
+            if (avgStar) {
+                ratingHtml = `<div style="margin-top:4px;"><span class="status-pill info" style="font-size:11.5px;">★ 已評 ${avgStar} 分</span></div>`;
+            } else if ((o.date || "") >= lim7) {
+                ratingHtml = `<div style="margin-top:4px;"><button type="button" class="btn-school" style="padding:3px 8px; font-size:11.5px;" onclick="quickRateFromHistory('${o.timestamp}')">★ 去評分</button></div>`;
+            }
+        }
+
+        h += `<tr>
+            <td style="font-size:13px;">${escapeHTML(o.date)}</td>
+            <td style="text-align:left;">${restBadge}${displayMeal}</td>
+            <td style="font-size:12.5px; line-height:1.6;">金額: $${st.originalPrice}<br>已付: $${st.paidAmt}<br>${st.pill}${ratingHtml}</td>
+        </tr>`;
+    });
+
+    document.getElementById("ph_tableBody").innerHTML = h || '<tr><td colspan="3" style="color:var(--ink-muted); padding:20px;">查無符合條件的歷史紀錄</td></tr>';
+
+    // 5. 繪製 16 色圓餅圖（下方可點擊圖例）＋四區間花費折線圖
+    document.getElementById("analyticsDashboard").style.display = allValidOrders.length > 0 ? "block" : "none";
+    if (allValidOrders.length > 0 && typeof Chart !== "undefined") {
+        const pieSource = isSingleRest ? filteredValid : allValidOrders;
+        const pieCounts = {};
+        pieSource.forEach((o) => {
+            const rn = o.restaurant || "未知";
+            pieCounts[rn] = (pieCounts[rn] || 0) + 1;
+        });
+        const pieEntries = Object.entries(pieCounts).sort((a, b) => b[1] - a[1]);
+        const pieColors = pieEntries.map((_, idx) => CHART_PALETTE[idx % CHART_PALETTE.length]);
+
+        const trendSource = isSingleRest ? filteredValid : allValidOrders;
+        const trendData = buildSpendingTrendData(trendSource, historyTrendRange);
+        const trendMeta = document.getElementById("trendRangeMeta");
+        if (trendMeta) trendMeta.innerText = `區間總計 $${trendData.totalSpent} · 均 $${trendData.avgSpent}`;
+
+        const inkColor = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#111113";
+        const accentColor = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#0066cc";
+
+        if (myPieChart) myPieChart.destroy();
+        if (myLineChart) myLineChart.destroy();
+
+        myPieChart = new Chart(document.getElementById("restaurantPieChart").getContext("2d"), {
+            type: "doughnut",
+            data: {
+                labels: pieEntries.map((e) => e[0]),
+                datasets: [{
+                    data: pieEntries.map((e) => e[1]),
+                    backgroundColor: pieColors,
+                    borderWidth: 2,
+                    borderColor: "transparent"
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                cutout: "58%",
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: { boxWidth: 11, padding: 10, color: inkColor, font: { size: 11.5 } }
+                    }
+                }
+            }
+        });
+
+        myLineChart = new Chart(document.getElementById("spendingLineChart").getContext("2d"), {
+            type: "line",
+            data: {
+                labels: trendData.labels,
+                datasets: [{
+                    label: "花費金額 ($)",
+                    data: trendData.values,
+                    borderColor: accentColor,
+                    backgroundColor: "rgba(37, 99, 235, 0.12)",
+                    borderWidth: 2.3,
+                    pointRadius: 3,
+                    tension: 0.28,
+                    fill: true
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { color: inkColor } },
+                    x: { grid: { display: false }, ticks: { color: inkColor, maxTicksLimit: 7 } }
+                }
+            }
+        });
+    }
+}
+
+// ==========================================================================
+// 9. 推薦餐廳菜單（新增／建議修改 ＋ 審核進度追蹤）
+// ==========================================================================
+
+window.showProposeMenuPage = function () {
+    setView("proposeMenuArea");
+    renderProposeRowsUI();
+    loadMyProposals();
+};
+
+window.setProposeMode = function (mode) {
+    proposeMode = mode;
+    document.getElementById("propModeBtn-new")?.classList.toggle("active", mode === "new");
+    document.getElementById("propModeBtn-edit")?.classList.toggle("active", mode === "edit");
+    document.getElementById("propTargetWrap").style.display = mode === "edit" ? "block" : "none";
+    if (mode === "new") {
+        document.getElementById("propRestName").value = "";
+        proposeRows = [{ category: "主食類", name: "", price: "", options: "" }];
+        renderProposeRowsUI();
+    }
+};
+
+window.handleProposeTargetRestChange = function (restName) {
+    if (!restName || !window.cloudRestaurantDB[restName]) return;
+    document.getElementById("propRestName").value = restName;
+    const rd = window.cloudRestaurantDB[restName];
+    const rows = [];
+    (rd.menu || []).forEach((cat) => {
+        (cat.items || []).forEach((it) => {
+            rows.push({
+                category: cat.category || "主食類",
+                name: it.name || "",
+                price: String(ceilPrice(it.price)),
+                options: ""
+            });
+        });
+    });
+    proposeRows = rows.length ? rows : [{ category: "主食類", name: "", price: "", options: "" }];
+    renderProposeRowsUI();
+    showToast(`已帶入「${restName}」目前共 ${proposeRows.length} 項品項`, "info", 2000);
+};
+
+function syncProposeRowsFromDOM() {
+    const domRows = document.querySelectorAll("#propItemRows [data-prow]");
+    if (!domRows.length) return;
+    proposeRows = Array.from(domRows).map((r) => ({
+        category: r.querySelector('[data-f="category"]').value,
+        name: r.querySelector('[data-f="name"]').value,
+        price: r.querySelector('[data-f="price"]').value,
+        options: r.querySelector('[data-f="options"]').value
+    }));
+}
+
+function renderProposeRowsUI() {
+    const wrap = document.getElementById("propItemRows");
+    if (!wrap) return;
+    wrap.innerHTML = proposeRows.map((row, idx) => `
+        <div class="schedule-week-row" style="gap:6px; padding:8px 10px;" data-prow="${idx}">
+            <input type="text" data-f="category" value="${escapeHTML(row.category)}" placeholder="分類" style="margin:0; flex:1 1 80px; padding:7px 9px; font-size:13px;">
+            <input type="text" data-f="name" value="${escapeHTML(row.name)}" placeholder="品項名稱" style="margin:0; flex:2 1 130px; padding:7px 9px; font-size:13px; font-weight:600;">
+            <input type="number" data-f="price" value="${escapeHTML(row.price)}" min="0" placeholder="價格" style="margin:0; width:76px; padding:7px; font-size:13px; text-align:center;">
+            <input type="text" data-f="options" value="${escapeHTML(row.options)}" placeholder="客製化(頓號分隔)" style="margin:0; flex:2 1 130px; padding:7px 9px; font-size:13px;">
+            <button type="button" class="btn-quick-reset" style="color:var(--danger); border-color:var(--danger-border);" onclick="removeProposeRow(${idx})" ${proposeRows.length <= 1 ? "disabled" : ""}>✕</button>
+        </div>
+    `).join("");
+}
+
+window.addProposeRow = function () {
+    syncProposeRowsFromDOM();
+    proposeRows.push({ category: "主食類", name: "", price: "", options: "" });
+    renderProposeRowsUI();
+};
+
+window.removeProposeRow = function (idx) {
+    syncProposeRowsFromDOM();
+    if (proposeRows.length <= 1) return;
+    proposeRows.splice(idx, 1);
+    renderProposeRowsUI();
+};
+
+window.submitMenuProposal = async function () {
+    const btn = document.getElementById("btnSubmitProposal");
+    syncProposeRowsFromDOM();
+
+    const restaurantName = sanitizeInput(document.getElementById("propRestName").value, 80);
+    const note = sanitizeInput(document.getElementById("propNote").value, 200);
+    const targetRestaurant = proposeMode === "edit" ? (document.getElementById("propTargetRestSelect").value || restaurantName) : "";
+
+    if (!restaurantName) return showToast("請填寫餐廳名稱！", "warning");
+
+    const cleanedItems = [];
+    for (let i = 0; i < proposeRows.length; i++) {
+        const r = proposeRows[i];
+        const nm = sanitizeInput(r.name, 60);
+        const pr = parseFloat(r.price);
+        if (!nm) return showToast(`第 ${i + 1} 列品項名稱不可空白（若多餘請先刪除該列）`, "warning");
+        if (!Number.isFinite(pr) || pr < 0) return showToast(`「${nm}」價格不可為空白或負數`, "warning");
+        cleanedItems.push({
+            category: sanitizeInput(r.category, 50) || "主食類",
+            name: nm,
+            price: ceilPrice(pr),
+            options: sanitizeInput(r.options, 160)
+        });
+    }
+
+    if (cleanedItems.length === 0) return showToast("請至少填寫一筆餐點品項", "warning");
+
+    await withLoadingLock(btn, async () => {
+        const now = new Date();
+        await setDoc(doc(db, "menuProposals", `${now.getTime()}_${window.currentUserId}`), {
+            studentId: window.currentUserId,
+            type: proposeMode,
+            targetRestaurant,
+            restaurantName,
+            note,
+            items: cleanedItems,
+            status: "pending",
+            adminReply: "",
+            timestamp: now.getTime(),
+            timeString: formatTimeNow()
+        });
+
+        await logStudentAction("推薦餐廳菜單", `${proposeMode === "edit" ? "建議修改" : "推薦新店"}：${restaurantName}（${cleanedItems.length} 項）`);
+        showToast("已送出推薦菜單提案！負責人審核後將更新進度", "success", 3200);
+
+        document.getElementById("propRestName").value = "";
+        document.getElementById("propNote").value = "";
+        proposeRows = [{ category: "主食類", name: "", price: "", options: "" }];
+        renderProposeRowsUI();
+        loadMyProposals();
+    }, "送出提案中...");
+};
+
+window.loadMyProposals = async function () {
+    const wrap = document.getElementById("myProposalsList");
+    if (!wrap || !window.currentUserId) return;
+    wrap.innerHTML = "讀取中...";
+    try {
+        const snap = await getDocs(query(collection(db, "menuProposals"), where("studentId", "==", window.currentUserId)));
+        const list = [];
+        snap.forEach((d) => list.push(d.data()));
+        list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+        if (list.length === 0) {
+            wrap.innerHTML = '<div style="color:var(--ink-muted); padding:10px 0;">你目前尚未送出過推薦菜單提案</div>';
+            return;
+        }
+
+        wrap.innerHTML = list.map((p) => {
+            const st = p.status === "approved"
+                ? '<span class="status-pill paid">已採納上架</span>'
+                : (p.status === "rejected" ? '<span class="status-pill unpaid">已退回</span>' : '<span class="status-pill partial">審核中</span>');
+            return `
+                <div class="proposal-card" style="padding:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div>
+                            <span class="status-pill info" style="font-size:11.5px;">${p.type === "edit" ? "建議修改" : "推薦新店"}</span>
+                            <strong style="margin-left:6px;">${escapeHTML(p.restaurantName)}</strong>
+                            <span style="font-size:12px; color:var(--ink-muted); margin-left:6px;">${escapeHTML((p.timeString || "").split(" ")[0])}</span>
+                        </div>
+                        ${st}
+                    </div>
+                    ${p.adminReply ? `<div style="font-size:12.5px; color:var(--ink-soft); margin-top:6px;">負責人回覆：${escapeHTML(p.adminReply)}</div>` : ""}
+                </div>
+            `;
+        }).join("");
+    } catch {
+        wrap.innerHTML = '<span style="color:var(--danger);">讀取失敗</span>';
+    }
+};
+
+// ==========================================================================
+// 10. 未訂餐提醒設定頁（06:00~11:00 自訂＋權限授權＋測試發送）
+// ==========================================================================
+
+window.showNotifySettingsPage = function () {
+    setView("notifySettingsArea");
+    renderNotifySettingsUI();
+};
+
+function renderNotifySettingsUI() {
+    const pref = getNotifyPreference();
+    const chk = document.getElementById("notifyEnabledCheck");
+    const timeInp = document.getElementById("notifyTimeInput");
+    const permBadge = document.getElementById("notifyPermBadge");
+    const adminHint = document.getElementById("notifyAdminStatusHint");
+
+    if (chk) chk.checked = pref.enabled;
+    if (timeInp) timeInp.value = pref.time;
+
+    const perm = "Notification" in window ? Notification.permission : "unsupported";
+    if (permBadge) {
+        if (perm === "granted") {
+            permBadge.className = "status-pill paid";
+            permBadge.innerText = "通知權限已開啟";
+        } else if (perm === "denied") {
+            permBadge.className = "status-pill unpaid";
+            permBadge.innerText = "通知已被封鎖";
+        } else if (perm === "unsupported") {
+            permBadge.className = "status-pill partial";
+            permBadge.innerText = "此裝置不支援";
+        } else {
+            permBadge.className = "status-pill info";
+            permBadge.innerText = "尚未授權通知";
+        }
+    }
+
+    if (adminHint) {
+        const restLabel = currentRestaurant ? `【${escapeHTML(currentRestaurant)}】` : "尚未排定";
+        const switchLabel = todayAdminAllowNotify
+            ? '<span style="color:var(--success); font-weight:700;">已開啟當日提醒</span>'
+            : '<span style="color:var(--ink-muted); font-weight:700;">今日關閉提醒</span>';
+        adminHint.innerHTML = `今日排定餐廳：<strong>${restLabel}</strong> ｜ 後台當日通知開關：${switchLabel} ｜ 截單時間：<strong>${escapeHTML(sysCutoffTime)}</strong>`;
+    }
+}
+
+window.handleNotifyPrefChange = function () {
+    const enabled = Boolean(document.getElementById("notifyEnabledCheck")?.checked);
+    const rawTime = document.getElementById("notifyTimeInput")?.value || "10:05";
+    const clamped = clampNotifyTime(rawTime);
+    const timeInp = document.getElementById("notifyTimeInput");
+    if (timeInp && timeInp.value !== clamped) {
+        timeInp.value = clamped;
+        showToast(`提醒時間限制為 06:00 ～ 11:00，已自動調整為 ${clamped}`, "warning", 2600);
+    }
+    saveNotifyPreference({ enabled, time: clamped });
+    showToast(enabled ? `已儲存：每日 ${clamped} 未訂餐提醒` : "已暫停未訂餐提醒", "success", 2000);
+};
+
+window.requestNotifyPermUI = async function () {
+    const res = await requestNotificationPermission();
+    renderNotifySettingsUI();
+    if (res.permission === "granted") {
+        showToast("已成功開啟通知權限！", "success");
+    } else if (res.permission === "denied") {
+        showToast("通知權限已被瀏覽器封鎖，請至系統設定開啟", "error", 3200);
+    } else {
+        showToast(`目前權限狀態：${res.permission}`, "info");
+    }
+};
+
+window.sendTestNotifyUI = async function () {
+    const res = await requestNotificationPermission();
+    renderNotifySettingsUI();
+    if (res.permission !== "granted") {
+        return showToast("請先允許通知權限再測試", "warning");
+    }
+    const restLabel = currentRestaurant || "今日訂購餐廳（測試範例）";
+    const ok = await sendLocalLunchNotification({
+        title: "217 午餐提醒（測試通知）",
+        body: `今日餐廳：【${restLabel}】｜記得在 ${sysCutoffTime} 前完成點餐！`,
+        tag: "lunch217-test"
+    });
+    showToast(ok ? "已發送測試通知！" : "此環境目前無法顯示系統通知", ok ? "success" : "warning");
+};
+
+// ==========================================================================
+// 11. 歷代排行榜（精準「定了幾天」）、評分與許願池
+// ==========================================================================
 
 window.showHistoryRank = async function () {
     setView("historyModal");
@@ -1312,33 +2151,27 @@ window.showHistoryRank = async function () {
     document.getElementById("rankRestsContent").innerHTML = "即時運算中...";
     try {
         const snap = await getDocs(collection(db, "orders"));
-        const itemCounts = {};
-        const restCounts = {};
-        snap.forEach((d) => {
-            const o = d.data();
-            if (!o.isCancelled && !o.isAdjustment) {
-                if (o.restaurant) restCounts[o.restaurant] = (restCounts[o.restaurant] || 0) + 1;
-                (o.meal || "").split(", ").forEach((m) => {
-                    let name = m;
-                    let qty = 1;
-                    const match = m.match(/^(.*)\s+x(\d+)$/);
-                    if (match) { name = match[1]; qty = parseInt(match[2], 10); }
-                    if (name.trim()) itemCounts[name.trim()] = (itemCounts[name.trim()] || 0) + qty;
-                });
-            }
-        });
-        const items = Object.entries(itemCounts).sort((a, b) => b[1] - a[1]);
+        const allOrders = [];
+        snap.forEach((d) => allOrders.push(d.data()));
+
+        const { dishes, restaurants } = computeDaysOrderedRankings(allOrders, Object.keys(window.cloudRestaurantDB));
+
         let ih = "";
-        items.slice(0, 10).forEach(([n, c], i) => {
-            ih += `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border);"><div><span class="num" style="font-weight:800; width:34px; display:inline-block;">#${i + 1}</span> ${escapeHTML(n)}</div><div class="num" style="font-weight:700;">${c} 次</div></div>`;
+        dishes.slice(0, 12).forEach((d, i) => {
+            ih += `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px 4px; border-bottom:1px solid var(--border);">
+                <div><span class="num" style="font-weight:800; width:34px; display:inline-block;">#${i + 1}</span> ${escapeHTML(d.name)}</div>
+                <div class="num"><span class="status-pill info">${d.days} 天</span></div>
+            </div>`;
         });
-        const rests = Object.entries(restCounts).sort((a, b) => b[1] - a[1]);
         let rh = "";
-        rests.forEach(([n, c], i) => {
-            rh += `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border);"><div><span class="num" style="font-weight:800; width:34px; display:inline-block;">#${i + 1}</span> ${escapeHTML(n)}</div><div class="num" style="font-weight:700;">${c} 次</div></div>`;
+        restaurants.forEach((r, i) => {
+            rh += `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px 4px; border-bottom:1px solid var(--border);">
+                <div><span class="num" style="font-weight:800; width:34px; display:inline-block;">#${i + 1}</span> ${escapeHTML(r.name)}</div>
+                <div class="num"><span class="status-pill info">${r.days} 天</span></div>
+            </div>`;
         });
-        document.getElementById("rankItemsContent").innerHTML = ih || "無資料";
-        document.getElementById("rankRestsContent").innerHTML = rh || "無資料";
+        document.getElementById("rankItemsContent").innerHTML = ih || '<div style="color:var(--ink-muted);padding:12px 0;">尚無資料</div>';
+        document.getElementById("rankRestsContent").innerHTML = rh || '<div style="color:var(--ink-muted);padding:12px 0;">尚無資料</div>';
     } catch (e) {
         document.getElementById("rankItemsContent").innerHTML = "讀取失敗";
     }
@@ -1349,122 +2182,6 @@ window.switchRank = function (type) {
     document.getElementById("rankRestsContent").style.display = type === "rests" ? "block" : "none";
     document.getElementById("btnRankItems").className = type === "items" ? "btn btn-primary" : "btn btn-outline";
     document.getElementById("btnRankRests").className = type === "rests" ? "btn btn-primary" : "btn btn-outline";
-};
-
-window.showMyHistory = async function () {
-    const id = window.currentUserId;
-    setView("personalHistoryArea");
-    document.getElementById("ph_studentId").innerText = formatStudentLabel(id);
-    document.getElementById("ph_tableBody").innerHTML = '<tr><td colspan="3">讀取中...</td></tr>';
-    document.getElementById("analyticsDashboard").style.display = "none";
-
-    try {
-        const snap = await getDocs(query(collection(db, "orders"), where("studentId", "==", id)));
-        const arr = [];
-        snap.forEach((d) => arr.push(d.data()));
-        arr.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.timestamp || 0) - (a.timestamp || 0));
-
-        if (arr.length === 0) {
-            document.getElementById("ph_tableBody").innerHTML = '<tr><td colspan="3" style="color:var(--ink-muted);">尚無任何紀錄</td></tr>';
-            return;
-        }
-
-        let totalSpentThisMonth = 0;
-        let totalValidOrders = 0;
-        const restCounts = {};
-        const currentMonth = todayStr.substring(0, 7);
-        let totalDebt = 0;
-        let totalPaid = 0;
-        let h = "";
-
-        arr.forEach((o) => {
-            const originalPrice = ceilPrice(o.price);
-            const safePrice = o.isCancelled ? 0 : originalPrice;
-            const paidAmt = o.paidAmount !== undefined ? ceilPrice(o.paidAmount) : (o.isPaid ? originalPrice : 0);
-
-            let s = "";
-            let displayMeal = escapeHTML(o.meal || "").replace(/, /g, "<br>");
-
-            if (o.isAdjustment) {
-                if (o.adjType === "退款") totalPaid -= originalPrice;
-                else totalPaid += originalPrice;
-                s = `<span class="status-pill info">${o.adjType === "退款" ? "已退還現金" : "已收到補款"}</span>`;
-                displayMeal = `<span style="color:var(--accent); font-weight:700;">${escapeHTML(o.meal)}</span>`;
-            } else {
-                if (o.isCancelled) {
-                    s = paidAmt > 0 ? `<span class="status-pill overpaid">應退費 $${paidAmt}</span>` : '<span style="color:var(--ink-muted);">已作廢</span>';
-                } else if (paidAmt > safePrice) {
-                    s = `<span class="status-pill overpaid">已付$${paidAmt} (溢繳$${paidAmt - safePrice})</span>`;
-                } else if (paidAmt === safePrice) {
-                    s = '<span class="status-pill paid">已結清</span>';
-                } else if (paidAmt > 0) {
-                    s = `<span class="status-pill partial">已付$${paidAmt} (欠$${safePrice - paidAmt})</span>`;
-                } else {
-                    s = '<span class="status-pill unpaid">未繳費</span>';
-                }
-                totalDebt += safePrice;
-                totalPaid += paidAmt;
-            }
-
-            const restBadge = o.isAdjustment ? "" : `<span style="font-size:12px; color:var(--danger); font-weight:600;">[${escapeHTML(o.restaurant || "未知")}]</span><br>`;
-            h += `<tr>
-                <td style="font-size:13px;">${escapeHTML(o.date)}</td>
-                <td style="text-align:left;">${restBadge}${displayMeal}</td>
-                <td style="font-size:12.5px; line-height:1.6;">金額: $${originalPrice}<br>已付: $${paidAmt}<br>${s}</td>
-            </tr>`;
-
-            if (!o.isCancelled && !o.isAdjustment) {
-                totalValidOrders++;
-                if ((o.date || "").startsWith(currentMonth)) totalSpentThisMonth += originalPrice;
-                const rName = o.restaurant || "未知";
-                restCounts[rName] = (restCounts[rName] || 0) + 1;
-            }
-        });
-
-        document.getElementById("ph_tableBody").innerHTML = h;
-
-        const balance = totalDebt - totalPaid;
-        document.getElementById("personalBalance").innerHTML = balance > 0
-            ? `<span style="color:var(--danger);">需補繳 $${balance}</span>`
-            : (balance < 0 ? `<span style="color:var(--success);">應退款 $${Math.abs(balance)}</span>` : '<span style="color:var(--ink);">已結清 $0</span>');
-
-        const validOrdersDesc = arr.filter((o) => !o.isCancelled && !o.isAdjustment);
-        const last5 = validOrdersDesc.slice(0, 5).reverse();
-        const recentLabels = last5.map((o) => (o.date || "").substring(5));
-        const recentSpendings = last5.map((o) => ceilPrice(o.price));
-
-        document.getElementById("analyticsDashboard").style.display = "block";
-        if (totalValidOrders > 0) {
-            document.getElementById("monthlyTotalSpent").innerText = `$${totalSpentThisMonth}`;
-            const avgCost = Math.round(validOrdersDesc.reduce((sum, o) => sum + ceilPrice(o.price), 0) / totalValidOrders);
-            document.getElementById("avgMealCost").innerText = `$${avgCost}`;
-            const favRest = Object.keys(restCounts).reduce((a, b) => (restCounts[a] > restCounts[b] ? a : b));
-            document.getElementById("favoriteRest").innerText = favRest;
-
-            if (myPieChart) myPieChart.destroy();
-            if (myLineChart) myLineChart.destroy();
-
-            myPieChart = new Chart(document.getElementById("restaurantPieChart").getContext("2d"), {
-                type: "doughnut",
-                data: {
-                    labels: Object.keys(restCounts),
-                    datasets: [{ data: Object.values(restCounts), backgroundColor: ["#111113", "#48484a", "#787880", "#aeaeb2", "#d1d1d6"], borderWidth: 2, borderColor: "#f5f5f7" }]
-                },
-                options: { maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { boxWidth: 12 } } }, cutout: "62%" }
-            });
-
-            myLineChart = new Chart(document.getElementById("spendingLineChart").getContext("2d"), {
-                type: "line",
-                data: {
-                    labels: recentLabels,
-                    datasets: [{ label: "花費金額 ($)", data: recentSpendings, borderColor: "#111113", backgroundColor: "rgba(17,17,19,0.08)", borderWidth: 2.2, tension: 0.3, fill: true }]
-                },
-                options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
-            });
-        }
-    } catch (e) {
-        document.getElementById("ph_tableBody").innerHTML = '<tr><td colspan="3" style="color:var(--danger);">讀取失敗</td></tr>';
-    }
 };
 
 window.submitWish = async function () {
@@ -1531,7 +2248,7 @@ window.fetchOrdersForReview = async function () {
         });
 
         document.getElementById("reviewedOrdersLog").innerHTML = log
-            ? `<div style="margin-top:14px; padding:12px; background:var(--surface-subtle); border-radius:10px; border:1px solid var(--border);">📌 已評分紀錄：${log}</div>`
+            ? `<div style="margin-top:14px; padding:12px; background:var(--surface-subtle); border-radius:10px; border:1px solid var(--border);">已評分紀錄：${log}</div>`
             : "";
 
         if (rvOrders.length === 0) {
@@ -1598,7 +2315,7 @@ window.goToReviewFromReceipt = async function () {
 };
 
 // ==========================================================================
-// 7. 緊急廣播與備案即時名單監聽
+// 12. 緊急廣播與備案即時名單監聽
 // ==========================================================================
 
 function listenToAnnouncement() {
